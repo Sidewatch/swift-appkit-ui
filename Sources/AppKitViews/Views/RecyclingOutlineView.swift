@@ -19,12 +19,19 @@ import AppKit
 /// gesture recogniser. AppKit asks for each button through `makeView(withIdentifier:owner:)`, so
 /// this answers with one it handed out before that is no longer in a row; 16 were built for the
 /// same run. Expanding and collapsing without a reload does not leak.
+///
+/// AppKit pools the buttons of rows that scroll away too, and does not know which of them this
+/// outline has since put in another row. Its answer is therefore taken only when the button is in
+/// no row: placing one that is would move it out of the row it is in, which then shows no chevron.
 open class RecyclingOutlineView: NSOutlineView {
     /// Every disclosure and show/hide button this outline has handed out.
     private var outlineButtons: [NSView] = []
 
     /// How many outline buttons this outline has built; for a test.
     var outlineButtonsBuilt: Int { outlineButtons.count }
+
+    /// How many of AppKit's answers were passed over because the button was in a row; for a test.
+    private(set) var outlineButtonsPassedOver = 0
 
     /// Where a leaf row's icon is centred, from its cell's leading edge, to stand that icon in the
     /// disclosure column: set, a row that cannot expand starts its cell (in the outline column only) far
@@ -52,8 +59,16 @@ open class RecyclingOutlineView: NSOutlineView {
         guard identifier == NSOutlineView.disclosureButtonIdentifier || identifier == NSOutlineView.showHideButtonIdentifier
         else { return super.makeView(withIdentifier: identifier, owner: owner) }
         if let free = outlineButtons.first(where: { $0.superview == nil && $0.identifier == identifier }) { return free }
-        guard let made = super.makeView(withIdentifier: identifier, owner: owner) else { return nil }
-        if !outlineButtons.contains(where: { $0 === made }) { outlineButtons.append(made) }
-        return made
+        // AppKit's pool gives each button up once, so a run of buttons that are in rows is no
+        // longer than the buttons there are; past that its answer is taken as it comes.
+        var answer = super.makeView(withIdentifier: identifier, owner: owner)
+        var passedOver = 0
+        while let inARow = answer, inARow.superview != nil, passedOver < outlineButtons.count {
+            passedOver += 1
+            answer = super.makeView(withIdentifier: identifier, owner: owner)
+        }
+        outlineButtonsPassedOver += passedOver
+        if let answer, !outlineButtons.contains(where: { $0 === answer }) { outlineButtons.append(answer) }
+        return answer
     }
 }

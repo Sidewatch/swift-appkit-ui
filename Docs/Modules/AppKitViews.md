@@ -87,6 +87,11 @@ for each expandable row it places after a reload and keeps the old ones: 200 rel
 8 expandable rows left 1,608 buttons alive. The subclass answers AppKit's request for a button with
 one it handed out before that is no longer in a row (16 built for the same run).
 
+AppKit pools the buttons of rows that scroll away as well, and that pool goes on listing a button
+the subclass has since put in another row. With none of its own to spare, the subclass asks AppKit,
+and takes the answer only when the button is in no row: one taken out of a row leaves that folder
+with no chevron (it used to happen whenever more folders came on screen than buttons had been built).
+
 ### Split views with a pane that hides
 
 ```swift

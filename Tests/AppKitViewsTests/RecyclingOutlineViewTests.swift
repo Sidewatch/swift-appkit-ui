@@ -2,7 +2,8 @@
 //  RecyclingOutlineViewTests.swift
 //  AppKitViewsTests
 //
-//  An outline reloaded again and again keeps a screenful of disclosure buttons.
+//  An outline reloaded again and again keeps a screenful of disclosure buttons, and no row loses
+//  its own to another.
 //
 //  Copyright © 2026 ArrayPress Limited. MIT licence.
 //
@@ -107,6 +108,106 @@ import AppKit
         reload(outline, source, times: 200, expand: false)
         XCTAssertGreaterThan(
             outline.alive, 8 * 100, "AppKit no longer keeps an outline's old disclosure buttons; the subclass's reason is gone")
+        withExtendedLifetime(window) {}
+    }
+
+    /// A tree whose first rows are mostly leaves and whose later rows are all folders, so a scroll
+    /// from one to the other needs more disclosure buttons than the outline has built.
+    private final class MixedSource: NSObject, NSOutlineViewDataSource, NSOutlineViewDelegate {
+        final class Node {
+            let children: [Node]
+            let isFolder: Bool
+            init(folder: Bool, _ children: [Node] = []) {
+                isFolder = folder
+                self.children = children
+            }
+        }
+        /// 120 rows with a folder every sixth, then 120 folders; every folder holds 12 folders.
+        let roots: [Node] = (0..<240).map { index in
+            index < 120 && index % 6 != 0
+                ? Node(folder: false) : Node(folder: true, (0..<12).map { _ in Node(folder: true, [Node(folder: false)]) })
+        }
+        func outlineView(_ outlineView: NSOutlineView, numberOfChildrenOfItem item: Any?) -> Int {
+            (item as? Node)?.children.count ?? roots.count
+        }
+        func outlineView(_ outlineView: NSOutlineView, child index: Int, ofItem item: Any?) -> Any {
+            (item as? Node)?.children[index] ?? roots[index]
+        }
+        func outlineView(_ outlineView: NSOutlineView, isItemExpandable item: Any) -> Bool { (item as? Node)?.isFolder ?? false }
+        func outlineView(_ outlineView: NSOutlineView, viewFor tableColumn: NSTableColumn?, item: Any) -> NSView? {
+            outlineView.reusableView { NSTextField(labelWithString: "node") }
+        }
+        func outlineView(_ outlineView: NSOutlineView, rowViewForItem item: Any) -> NSTableRowView? {
+            outlineView.reusableView { NSTableRowView() }
+        }
+    }
+
+    /// The folder rows on screen that show no disclosure button of their own.
+    private func rowsWithoutAChevron(_ outline: NSOutlineView) -> [Int] {
+        var owners: [ObjectIdentifier: Int] = [:]
+        var bare: [Int] = []
+        let visible = outline.rows(in: outline.visibleRect)
+        for row in visible.location..<NSMaxRange(visible) {
+            guard let item = outline.item(atRow: row), outline.isExpandable(item) else { continue }
+            let buttons =
+                outline.rowView(atRow: row, makeIfNecessary: false)?.subviews.filter {
+                    $0.identifier == NSOutlineView.disclosureButtonIdentifier && !$0.isHidden
+                } ?? []
+            if buttons.count != 1 || owners.updateValue(row, forKey: ObjectIdentifier(buttons[0])) != nil { bare.append(row) }
+        }
+        return bare
+    }
+
+    /// One action as the event loop runs it: its own autorelease pool, then the rows placed.
+    private func act(_ outline: NSOutlineView, _ action: () -> Void) {
+        autoreleasepool {
+            action()
+            settle(outline)
+        }
+    }
+
+    /// Rows scrolled away hand their buttons to AppKit's own pool as well as to this outline's, so
+    /// AppKit's pool lists buttons this outline has since put in other rows. Asked for one more
+    /// than the outline has spare, AppKit answers with one of those, and placing it would take the
+    /// chevron out of the row it is in. Fails against an outline that takes AppKit's answer as it comes.
+    func testARowKeepsItsChevronWhenMoreFoldersComeOnScreen() {
+        let outline = RecyclingOutlineView(frame: NSRect(x: 0, y: 0, width: 300, height: 600))
+        let source = MixedSource()
+        let column = NSTableColumn(identifier: .init("name"))
+        outline.addTableColumn(column)
+        outline.outlineTableColumn = column
+        outline.headerView = nil
+        outline.dataSource = source
+        outline.delegate = source
+        let window = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 300, height: 600), styleMask: [.titled], backing: .buffered, defer: false)
+        let scroll = NSScrollView(frame: window.contentView!.bounds)
+        scroll.documentView = outline
+        window.contentView?.addSubview(scroll)
+        act(outline) { outline.reloadData() }
+        XCTAssertEqual(rowsWithoutAChevron(outline), [], "the first screen")
+
+        // Through the rows that are mostly leaves: each screen's few buttons come from the last one's.
+        for step in 1...6 {
+            act(outline) { outline.scroll(NSPoint(x: 0, y: CGFloat(step) * 400)) }
+            XCTAssertEqual(rowsWithoutAChevron(outline), [], "scrolled to \(step * 400)")
+        }
+        // Into the rows that are all folders, a little at a time, as a trackpad does.
+        let folders = outline.rect(ofRow: 120).minY
+        for step in 0...20 {
+            act(outline) { outline.scroll(NSPoint(x: 0, y: folders - 500 + CGFloat(step) * 60)) }
+            XCTAssertEqual(rowsWithoutAChevron(outline), [], "scrolling into the folders, step \(step)")
+        }
+        // A folder opened onto a screenful of folders.
+        let top = outline.rows(in: outline.visibleRect).location + 2
+        act(outline) { outline.expandItem(outline.item(atRow: top)) }
+        XCTAssertEqual(rowsWithoutAChevron(outline), [], "a folder of folders opened")
+        act(outline) { outline.collapseItem(outline.item(atRow: top)) }
+        act(outline) { outline.scroll(.zero) }
+        act(outline) { outline.expandItem(outline.item(atRow: 0)) }
+        XCTAssertEqual(rowsWithoutAChevron(outline), [], "back at the top, the first folder opened")
+        XCTAssertGreaterThan(
+            outline.outlineButtonsPassedOver, 0, "AppKit no longer answers with a button that is in a row; this rig proves nothing now")
         withExtendedLifetime(window) {}
     }
 
