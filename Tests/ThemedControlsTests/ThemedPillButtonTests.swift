@@ -2,8 +2,8 @@
 //  ThemedPillButtonTests.swift
 //  ThemedControlsTests
 //
-//  A pill is quiet unless it is its surface's main action, which is solid in the palette's button
-//  colours; a disabled pill dims.
+//  A pill is a solid secondary button unless it is its surface's main action, which is solid in the
+//  palette's button colours; a disabled pill dims.
 //
 //  Created by David Sherlock on 9/18/26.
 //  Copyright © 2026 ArrayPress Limited. MIT licence.
@@ -29,6 +29,8 @@ struct GreenButtonPalette: ControlPalette {
     var smallFont: NSFont { .systemFont(ofSize: 9) }
     var buttonBackground: NSColor { NSColor(srgbRed: 0, green: 0.6, blue: 0, alpha: 1) }
     var buttonForeground: NSColor { NSColor(srgbRed: 1, green: 1, blue: 0, alpha: 1) }
+    var secondaryButtonBackground: NSColor { NSColor(srgbRed: 0.2, green: 0.2, blue: 0.5, alpha: 1) }
+    var secondaryButtonForeground: NSColor { NSColor(srgbRed: 0.8, green: 0.8, blue: 1, alpha: 1) }
     func elevatedSurface(dark: CGFloat, light: CGFloat) -> NSColor { .darkGray }
 }
 
@@ -55,12 +57,20 @@ final class ThemedPillButtonTests: XCTestCase {
             + abs(x.alphaComponent - y.alphaComponent) < 0.01
     }
 
-    func testAPillIsQuietByDefault() {
-        let b = ThemedPillButton(title: "Cancel")
+    func testAPillIsASolidSecondaryButtonByDefault() {
+        let b = ThemedPillButton(title: "Browse…")
         XCTAssertFalse(b.prominent)
-        XCTAssertTrue(same(titleColour(b), GreenButtonPalette().foreground), "the text colour, not the accent")
-        XCTAssertEqual(b.layer?.borderWidth, 1, "outlined, so it reads as a button")
-        XCTAssertEqual(b.layer?.backgroundColor.flatMap(NSColor.init(cgColor:))?.alphaComponent ?? 1, 0.16, accuracy: 0.001)
+        let fill = b.layer?.backgroundColor.flatMap(NSColor.init(cgColor:))
+        XCTAssertTrue(same(fill, GreenButtonPalette().secondaryButtonBackground), "the palette's opaque secondary fill, not a tint")
+        XCTAssertEqual(fill?.alphaComponent ?? 0, 1, accuracy: 0.001, "opaque")
+        XCTAssertTrue(same(titleColour(b), GreenButtonPalette().secondaryButtonForeground))
+        XCTAssertEqual(b.layer?.borderWidth, 1, "a hairline, so it holds its shape on a card")
+    }
+
+    func testPressingASecondaryButtonDeepensItsFill() {
+        let b = ThemedPillButton(title: "Browse…")
+        b.highlight(true)
+        XCTAssertFalse(same(b.layer?.backgroundColor.flatMap(NSColor.init(cgColor:)), GreenButtonPalette().secondaryButtonBackground))
     }
 
     func testTheMainActionIsSolidInThePalettesButtonColours() {
@@ -92,10 +102,13 @@ final class ThemedPillButtonTests: XCTestCase {
         }
     }
 
-    /// A palette that names no button colour gets its accent and the text on it.
+    /// A palette that names no button colour gets its accent and the text on it, and for every other button an
+    /// opaque surface a step off the page with its text colour.
     func testAPaletteWithoutButtonColoursUsesItsAccent() {
         let system = SystemPalette()
         XCTAssertEqual(system.buttonBackground, system.accent)
         XCTAssertEqual(system.buttonForeground, system.onAccent)
+        XCTAssertEqual(system.secondaryButtonBackground, system.elevatedSurface(dark: 0.22, light: 0.16))
+        XCTAssertEqual(system.secondaryButtonForeground, system.foreground)
     }
 }

@@ -10,9 +10,9 @@
 
 import AppKit
 
-/// A text button drawn from the palette, where a stock `NSButton`'s system bezel ignores it: a quiet,
-/// foreground-tinted pill by default, or, for the one main action of a surface (Send, Commit, Run),
-/// solid in the palette's button colours. Re-tints on `ThemedControls.paletteDidChange`; open so a
+/// A text button drawn from the palette, where a stock `NSButton`'s system bezel ignores it: by default an
+/// opaque secondary button (the palette's `secondaryButtonBackground`, a hairline edge), or, for the one main
+/// action of a surface (Send, Commit, Run), solid in the palette's button colours. Re-tints on `ThemedControls.paletteDidChange`; open so a
 /// subclass can add a closure action.
 open class ThemedPillButton: NSButton {
     /// The main action of its surface: drawn solid in `buttonBackground` with `buttonForeground` text.
@@ -51,28 +51,30 @@ open class ThemedPillButton: NSButton {
     /// A disabled pill dims to 40%, as the stock bezel greys out; a bright one reads as clickable.
     open override var isEnabled: Bool { didSet { applyTheme() } }
     private var enabledAlpha: CGFloat { isEnabled ? 1 : 0.4 }
-    private var restingFillAlpha: CGFloat { (ThemedControls.palette.isDark ? 0.16 : 0.12) * enabledAlpha }
 
     open override var intrinsicContentSize: NSSize {
         let s = super.intrinsicContentSize
         return NSSize(width: max(62, s.width + 18), height: 22)
     }
 
-    /// The quiet pill's tint: the palette's text colour.
-    private var tint: NSColor { ThemedControls.palette.foreground }
-
     /// The title's colour as drawn now.
     var titleColor: NSColor {
-        (prominent ? ThemedControls.palette.buttonForeground : tint).withAlphaComponent(enabledAlpha)
+        let palette = ThemedControls.palette
+        return (prominent ? palette.buttonForeground : palette.secondaryButtonForeground).withAlphaComponent(enabledAlpha)
     }
 
-    /// The fill as drawn now; `pressed` deepens it, the way the system bezel darkens.
+    /// The fill as drawn now, opaque while enabled; `pressed` deepens it, the way the system bezel darkens.
     func fillColor(pressed: Bool) -> NSColor {
         let palette = ThemedControls.palette
-        guard prominent else { return tint.withAlphaComponent(pressed ? 0.32 : restingFillAlpha) }
-        let fill = palette.buttonBackground
+        let fill = prominent ? palette.buttonBackground : palette.secondaryButtonBackground
         let deepened = pressed ? fill.blended(withFraction: 0.15, of: palette.isDark ? .white : .black) ?? fill : fill
         return deepened.withAlphaComponent(enabledAlpha)
+    }
+
+    /// The secondary button's hairline: the text colour, faint, so the button holds its shape on any surface.
+    private var edgeColor: NSColor {
+        let palette = ThemedControls.palette
+        return palette.foreground.withAlphaComponent((palette.isDark ? 0.12 : 0.16) * enabledAlpha)
     }
 
     /// Repaints title, fill and border from the palette; subclasses call super.
@@ -86,9 +88,9 @@ open class ThemedPillButton: NSButton {
                 .paragraphStyle: para,
             ])
         layer?.backgroundColor = fillColor(pressed: false).cgColor
-        // The solid button needs no edge; the quiet one is outlined so it reads as a button at all.
+        // The main button needs no edge; a secondary one keeps a hairline so it holds its shape on a card.
         layer?.borderWidth = prominent ? 0 : 1
-        layer?.borderColor = tint.withAlphaComponent(0.35 * enabledAlpha).cgColor
+        layer?.borderColor = edgeColor.cgColor
     }
 
     /// Pressed: a deeper fill.

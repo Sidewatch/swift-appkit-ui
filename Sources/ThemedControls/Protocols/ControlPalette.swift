@@ -48,6 +48,10 @@ public protocol ControlPalette: Sendable {
     var buttonBackground: NSColor { get }
     /// The text on that button; it must read on `buttonBackground`.
     var buttonForeground: NSColor { get }
+    /// The opaque fill of every other button (a quiet `ThemedPillButton`).
+    var secondaryButtonBackground: NSColor { get }
+    /// The text on those buttons; it must read on `secondaryButtonBackground`.
+    var secondaryButtonForeground: NSColor { get }
     /// A surface lifted off the background: the foreground blended in by `dark` on a dark
     /// theme and by `light` on a light one (chips, fields, segment bars).
     func elevatedSurface(dark: CGFloat, light: CGFloat) -> NSColor
@@ -67,4 +71,8 @@ extension ControlPalette {
     public var buttonBackground: NSColor { accent }
     /// Defaults to `onAccent`; see `buttonBackground`.
     public var buttonForeground: NSColor { onAccent }
+    /// Defaults to an opaque surface a step off the page (`elevatedSurface(dark: 0.22, light: 0.16)`).
+    public var secondaryButtonBackground: NSColor { elevatedSurface(dark: 0.22, light: 0.16) }
+    /// Defaults to the text colour.
+    public var secondaryButtonForeground: NSColor { foreground }
 }
