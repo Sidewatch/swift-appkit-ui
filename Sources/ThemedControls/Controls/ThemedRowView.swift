@@ -19,9 +19,17 @@ open class ThemedRowView: NSTableRowView {
     /// proportionate, taller list rows 3 pt.
     public let accentBar: CGFloat
 
-    /// Creates a row with a leading accent bar `accentBar` points wide (0 for none).
-    public init(accentBar: CGFloat = 0) {
+    /// Whether the row draws its own bottom hairline, and inside an `InnerGridTableView` that table's column
+    /// dividers, in the palette's row separator. Use it instead of `gridStyleMask`'s horizontal lines: since
+    /// macOS 27.2 AppKit draws those as separator views of its own, in plain black or white at 10%, whatever
+    /// the table's `gridColor`, so a themed table's lines never take the theme.
+    public var drawsSeparator: Bool { didSet { needsDisplay = true } }
+
+    /// Creates a row with a leading accent bar `accentBar` points wide (0 for none), drawing its own separator
+    /// when `drawsSeparator` (set the table's `gridStyleMask` to none then).
+    public init(accentBar: CGFloat = 0, drawsSeparator: Bool = false) {
         self.accentBar = accentBar
+        self.drawsSeparator = drawsSeparator
         super.init(frame: .zero)
     }
 
@@ -38,6 +46,26 @@ open class ThemedRowView: NSTableRowView {
 
     /// Always emphasized, so every list built on this inverts its labels the same way.
     open override var interiorBackgroundStyle: NSView.BackgroundStyle { .emphasized }
+
+    /// The row as AppKit draws it, then its separator lines on top, so a selected row keeps them as the
+    /// grid's lines were kept.
+    open override func draw(_ dirtyRect: NSRect) {
+        super.draw(dirtyRect)
+        guard drawsSeparator else { return }
+        let grid = enclosingTable as? InnerGridTableView
+        (grid?.dividerColor ?? ThemedControls.palette.rowSeparator).setFill()
+        NSRect(x: 0, y: isFlipped ? bounds.maxY - 1 : 0, width: bounds.width, height: 1).fill()
+        for x in grid?.dividerXs ?? [] {
+            NSRect(x: x - frame.minX, y: 0, width: 1, height: bounds.height).fill()
+        }
+    }
+
+    /// The table this row belongs to: its nearest table ancestor.
+    private var enclosingTable: NSTableView? {
+        var view = superview
+        while let current = view, !(current is NSTableView) { view = current.superview }
+        return view as? NSTableView
+    }
 }
 
 /// `ThemedRowView` that reports emphasized interior styling only while SELECTED. For lists whose
