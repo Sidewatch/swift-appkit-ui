@@ -2,28 +2,100 @@
 //  ThemedPillButtonTests.swift
 //  ThemedControlsTests
 //
-//  A disabled pill dims; an enabled one is full strength.
+//  A pill is quiet unless it is its surface's main action, which is solid in the palette's button
+//  colours; a disabled pill dims.
 //
 //  Created by David Sherlock on 9/18/26.
 //  Copyright © 2026 ArrayPress Limited. MIT licence.
 //
 
 import XCTest
+
 @testable import ThemedControls
 
-/// Tests for `ThemedPillButton`: the disabled state is visible.
+/// A palette whose button is green on a red accent, so the button colour can never be mistaken for it.
+struct GreenButtonPalette: ControlPalette {
+    var isDark: Bool { true }
+    var accent: NSColor { NSColor(srgbRed: 1, green: 0, blue: 0, alpha: 1) }
+    var foreground: NSColor { NSColor(srgbRed: 0.9, green: 0.9, blue: 0.9, alpha: 1) }
+    var selection: NSColor { .blue }
+    var sidebarBackground: NSColor { .black }
+    var sidebarText: NSColor { .gray }
+    var statusText: NSColor { .gray }
+    var border: NSColor { .gray }
+    var rowSeparator: NSColor { .gray }
+    var mutedText: NSColor { .gray }
+    var statusBackground: NSColor { .black }
+    var smallFont: NSFont { .systemFont(ofSize: 9) }
+    var buttonBackground: NSColor { NSColor(srgbRed: 0, green: 0.6, blue: 0, alpha: 1) }
+    var buttonForeground: NSColor { NSColor(srgbRed: 1, green: 1, blue: 0, alpha: 1) }
+    func elevatedSurface(dark: CGFloat, light: CGFloat) -> NSColor { .darkGray }
+}
+
+/// Tests for `ThemedPillButton`.
 @MainActor
 final class ThemedPillButtonTests: XCTestCase {
-    private func titleAlpha(_ b: ThemedPillButton) -> CGFloat {
-        (b.attributedTitle.attribute(.foregroundColor, at: 0, effectiveRange: nil) as? NSColor)?.alphaComponent ?? -1
+    override func setUp() async throws {
+        try await super.setUp()
+        await MainActor.run { ThemedControls.palette = GreenButtonPalette() }
+    }
+
+    override func tearDown() async throws {
+        await MainActor.run { ThemedControls.palette = SystemPalette() }
+        try await super.tearDown()
+    }
+
+    private func titleColour(_ b: ThemedPillButton) -> NSColor? {
+        b.attributedTitle.attribute(.foregroundColor, at: 0, effectiveRange: nil) as? NSColor
+    }
+
+    private func same(_ a: NSColor?, _ b: NSColor) -> Bool {
+        guard let x = a?.usingColorSpace(.sRGB), let y = b.usingColorSpace(.sRGB) else { return false }
+        return abs(x.redComponent - y.redComponent) + abs(x.greenComponent - y.greenComponent) + abs(x.blueComponent - y.blueComponent)
+            + abs(x.alphaComponent - y.alphaComponent) < 0.01
+    }
+
+    func testAPillIsQuietByDefault() {
+        let b = ThemedPillButton(title: "Cancel")
+        XCTAssertFalse(b.prominent)
+        XCTAssertTrue(same(titleColour(b), GreenButtonPalette().foreground), "the text colour, not the accent")
+        XCTAssertEqual(b.layer?.borderWidth, 1, "outlined, so it reads as a button")
+        XCTAssertEqual(b.layer?.backgroundColor.flatMap(NSColor.init(cgColor:))?.alphaComponent ?? 1, 0.16, accuracy: 0.001)
+    }
+
+    func testTheMainActionIsSolidInThePalettesButtonColours() {
+        let b = ThemedPillButton(title: "Send")
+        b.prominent = true
+        XCTAssertTrue(same(b.layer?.backgroundColor.flatMap(NSColor.init(cgColor:)), GreenButtonPalette().buttonBackground), "solid green")
+        XCTAssertTrue(same(titleColour(b), GreenButtonPalette().buttonForeground))
+        XCTAssertEqual(b.layer?.borderWidth, 0, "no edge on a solid button")
+    }
+
+    func testPressingTheMainActionDeepensItsFill() {
+        let b = ThemedPillButton(title: "Send")
+        b.prominent = true
+        b.highlight(true)
+        XCTAssertFalse(same(b.layer?.backgroundColor.flatMap(NSColor.init(cgColor:)), GreenButtonPalette().buttonBackground))
+        b.highlight(false)
+        XCTAssertTrue(same(b.layer?.backgroundColor.flatMap(NSColor.init(cgColor:)), GreenButtonPalette().buttonBackground))
     }
 
     func testADisabledPillDimsAndAnEnabledOneIsFullStrength() {
-        let b = ThemedPillButton(title: "+ Row")
-        XCTAssertEqual(titleAlpha(b), 1, accuracy: 0.001)
-        b.isEnabled = false
-        XCTAssertEqual(titleAlpha(b), 0.4, accuracy: 0.001, "the stock bezel greys out; a bright pill reads as clickable")
-        b.isEnabled = true
-        XCTAssertEqual(titleAlpha(b), 1, accuracy: 0.001)
+        for prominent in [false, true] {
+            let b = ThemedPillButton(title: "+ Row")
+            b.prominent = prominent
+            XCTAssertEqual(titleColour(b)?.alphaComponent ?? -1, 1, accuracy: 0.001)
+            b.isEnabled = false
+            XCTAssertEqual(titleColour(b)?.alphaComponent ?? -1, 0.4, accuracy: 0.001, "the stock bezel greys out")
+            b.isEnabled = true
+            XCTAssertEqual(titleColour(b)?.alphaComponent ?? -1, 1, accuracy: 0.001)
+        }
+    }
+
+    /// A palette that names no button colour gets its accent and the text on it.
+    func testAPaletteWithoutButtonColoursUsesItsAccent() {
+        let system = SystemPalette()
+        XCTAssertEqual(system.buttonBackground, system.accent)
+        XCTAssertEqual(system.buttonForeground, system.onAccent)
     }
 }

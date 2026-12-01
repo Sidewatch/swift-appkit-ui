@@ -44,6 +44,10 @@ public protocol ControlPalette: Sendable {
     var cardBackground: NSColor { get }
     /// The small UI font (captions, secondary buttons).
     var smallFont: NSFont { get }
+    /// The fill of a surface's main button (`ThemedPillButton.prominent`, a guide's Continue).
+    var buttonBackground: NSColor { get }
+    /// The text on that button; it must read on `buttonBackground`.
+    var buttonForeground: NSColor { get }
     /// A surface lifted off the background: the foreground blended in by `dark` on a dark
     /// theme and by `light` on a light one (chips, fields, segment bars).
     func elevatedSurface(dark: CGFloat, light: CGFloat) -> NSColor
@@ -58,4 +62,9 @@ extension ControlPalette {
     public var cardBackground: NSColor { sidebarBackground }
     /// Text and symbols drawn ON the accent (a selected row's fill): the accent's `textOnTop`.
     public var onAccent: NSColor { accent.textOnTop }
+    /// Defaults to the accent, so an existing palette keeps compiling; a host whose theme names a
+    /// button colour should answer with it.
+    public var buttonBackground: NSColor { accent }
+    /// Defaults to `onAccent`; see `buttonBackground`.
+    public var buttonForeground: NSColor { onAccent }
 }

@@ -2,7 +2,7 @@
 //  ThemedActionButton.swift
 //  ThemedControls
 //
-//  A step's call to action: a filled accent capsule, or plain text, with an SF Symbol before or
+//  A step's call to action: a capsule filled with the palette's button colour, or plain text, with an SF Symbol before or
 //  after the title.
 //
 //  Created by David Sherlock on 10/24/26.
@@ -13,14 +13,14 @@ import AppKit
 import AppKitViews
 
 /// A larger button for moving on — a guide's Continue, Back and Skip. `.primary` is a capsule
-/// filled with the palette's accent, its title in `onAccent`; `.plain` is the title alone in the
+/// filled with the palette's `buttonBackground`, its title in `buttonForeground`; `.plain` is the title alone in the
 /// muted text tone, brightening to the foreground under the pointer. An optional SF Symbol sits
 /// before (`‹ Back`) or after (`Continue ›`) the title. Re-tints on `ThemedControls.paletteDidChange`.
 public final class ThemedActionButton: NSButton {
 
     /// How the button is drawn.
     public enum Style: Sendable {
-        /// The accent-filled capsule: the one thing to press.
+        /// The capsule filled with the button colour: the one thing to press.
         case primary
         /// The title alone: a way out or back.
         case plain
@@ -87,17 +87,17 @@ public final class ThemedActionButton: NSButton {
         let palette = ThemedControls.palette
         let base: NSColor =
             switch style {
-            case .primary: palette.onAccent
+            case .primary: palette.buttonForeground
             case .plain: hovering ? palette.foreground : palette.mutedText
             }
         return base.withAlphaComponent(isEnabled ? 1 : 0.4)
     }
 
-    /// The fill behind the title as drawn now: the accent for `.primary`, none for `.plain`.
+    /// The fill behind the title as drawn now: the palette's button colour for `.primary`, none for `.plain`.
     var fillColor: NSColor? {
         guard style == .primary else { return nil }
-        let accent = ThemedControls.palette.accent
-        return (hovering && isEnabled ? accent.blended(withFraction: 0.12, of: .white) ?? accent : accent)
+        let fill = ThemedControls.palette.buttonBackground
+        return (hovering && isEnabled ? fill.blended(withFraction: 0.12, of: .white) ?? fill : fill)
             .withAlphaComponent(isEnabled ? 1 : 0.4)
     }
 

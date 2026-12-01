@@ -2,7 +2,8 @@
 //  ThemedActionButtonTests.swift
 //  ThemedControlsTests
 //
-//  `ThemedActionButton`: the primary capsule is the accent with `onAccent` text, the plain one has
+//  `ThemedActionButton`: the primary capsule wears the palette's button colours (the accent and `onAccent`
+//  by default), the plain one has
 //  no fill, the symbol sits on the side asked for, and a disabled button dims.
 //
 //  Created by David Sherlock on 10/24/26.
@@ -23,6 +24,14 @@ final class ThemedActionButtonTests: XCTestCase {
         for (p, q) in [(x.redComponent, y.redComponent), (x.greenComponent, y.greenComponent), (x.blueComponent, y.blueComponent)] {
             XCTAssertEqual(p, q, accuracy: 0.01, file: file, line: line)
         }
+    }
+
+    func testThePrimaryCapsuleWearsThePalettesButtonColours() {
+        ThemedControls.palette = GreenButtonPalette()
+        defer { ThemedControls.palette = SystemPalette() }
+        let button = ThemedActionButton(title: "Continue", style: .primary)
+        assertSame(button.fillColor, GreenButtonPalette().buttonBackground)
+        assertSame(button.titleColor, GreenButtonPalette().buttonForeground)
     }
 
     func testThePrimaryCapsuleIsTheAccentWithOnAccentText() {

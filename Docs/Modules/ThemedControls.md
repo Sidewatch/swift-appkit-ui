@@ -41,7 +41,9 @@ bar.target = self; bar.action = #selector(filterChanged)
 ## Controls
 
 - `ThemedSegmentBar` — equal-width or hugging segments with SF Symbols; shortens or drops labels that do not fit; redraws while resized.
-- `ThemedPillButton`, `ThemedCheckbox` — accent-filled controls (`open`, subclassable); a disabled pill dims to 40%.
+- `ThemedPillButton` — a text button (`open`, subclassable): a quiet, text-coloured pill by default; `prominent = true` for the ONE main action of a surface (Send, Commit, Run), solid in the palette's `buttonBackground` with `buttonForeground` text, its fill deepened while pressed. A disabled pill dims to 40%.
+- `ThemedCheckbox` — an accent-filled checkbox (`open`, subclassable).
+- `ControlPalette.buttonBackground` / `buttonForeground` — the main button's colours; they default to the accent and `onAccent`, so a palette without them keeps compiling. A guide's primary `ThemedActionButton` wears them too.
 - `ThemedIconButton` — a bar's SF Symbol button (22 pt, or any `side`): no bezel at rest, a soft rounded fill under the pointer and a deeper one pressed, the accent glyph and a faint accent fill while `isOn`; `restingTint` overrides the glyph colour at rest.
 - `ThemedSlider` — an `NSSlider` whose filled track is the palette accent (knob and ticks stay the system's).
 - Accessibility: `ThemedSegmentBar` is a VoiceOver radio group whose segments press, and ← → move its selection under Full Keyboard Access; `ThemedSwitch` reads as a switch, toggles on Space, and snaps instead of sliding when `ThemedControls.reduceMotion` is on (the host mirrors System Settings ▸ Accessibility ▸ Reduce Motion into it).

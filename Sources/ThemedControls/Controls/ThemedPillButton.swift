@@ -10,12 +10,14 @@
 
 import AppKit
 
-/// A text button drawn as a soft tinted pill — accent for a row's main action, foreground-neutral
-/// for secondary ones — where a stock `NSButton`'s system bezel ignores the palette. Re-tints on
-/// `ThemedControls.paletteDidChange`; open so a subclass can add a closure action.
+/// A text button drawn from the palette, where a stock `NSButton`'s system bezel ignores it: a quiet,
+/// foreground-tinted pill by default, or, for the one main action of a surface (Send, Commit, Run),
+/// solid in the palette's button colours. Re-tints on `ThemedControls.paletteDidChange`; open so a
+/// subclass can add a closure action.
 open class ThemedPillButton: NSButton {
-    /// Accent tint for the main action of a row; neutral for the rest.
-    open var prominent = true { didSet { applyTheme() } }
+    /// The main action of its surface: drawn solid in `buttonBackground` with `buttonForeground` text.
+    /// One per surface; every other button stays quiet.
+    open var prominent = false { didSet { applyTheme() } }
 
     /// Creates a pill titled `title` that sends `action` to `target`.
     public convenience init(title: String, target: AnyObject? = nil, action: Selector? = nil) {
@@ -56,7 +58,22 @@ open class ThemedPillButton: NSButton {
         return NSSize(width: max(62, s.width + 18), height: 22)
     }
 
-    private var tint: NSColor { prominent ? ThemedControls.palette.accent : ThemedControls.palette.foreground }
+    /// The quiet pill's tint: the palette's text colour.
+    private var tint: NSColor { ThemedControls.palette.foreground }
+
+    /// The title's colour as drawn now.
+    var titleColor: NSColor {
+        (prominent ? ThemedControls.palette.buttonForeground : tint).withAlphaComponent(enabledAlpha)
+    }
+
+    /// The fill as drawn now; `pressed` deepens it, the way the system bezel darkens.
+    func fillColor(pressed: Bool) -> NSColor {
+        let palette = ThemedControls.palette
+        guard prominent else { return tint.withAlphaComponent(pressed ? 0.32 : restingFillAlpha) }
+        let fill = palette.buttonBackground
+        let deepened = pressed ? fill.blended(withFraction: 0.15, of: palette.isDark ? .white : .black) ?? fill : fill
+        return deepened.withAlphaComponent(enabledAlpha)
+    }
 
     /// Repaints title, fill and border from the palette; subclasses call super.
     @objc open func applyTheme() {
@@ -65,16 +82,18 @@ open class ThemedPillButton: NSButton {
             string: title,
             attributes: [
                 .font: NSFont.systemFont(ofSize: 11, weight: .semibold),
-                .foregroundColor: tint.withAlphaComponent(enabledAlpha),
+                .foregroundColor: titleColor,
                 .paragraphStyle: para,
             ])
-        layer?.backgroundColor = tint.withAlphaComponent(restingFillAlpha).cgColor
+        layer?.backgroundColor = fillColor(pressed: false).cgColor
+        // The solid button needs no edge; the quiet one is outlined so it reads as a button at all.
+        layer?.borderWidth = prominent ? 0 : 1
         layer?.borderColor = tint.withAlphaComponent(0.35 * enabledAlpha).cgColor
     }
 
-    /// Pressed: a deeper fill, the way the system bezel darkens.
+    /// Pressed: a deeper fill.
     open override func highlight(_ flag: Bool) {
         super.highlight(flag)
-        layer?.backgroundColor = tint.withAlphaComponent(flag ? 0.32 : restingFillAlpha).cgColor
+        layer?.backgroundColor = fillColor(pressed: flag).cgColor
     }
 }
