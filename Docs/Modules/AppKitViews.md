@@ -173,6 +173,29 @@ lateTip?.remove()
 lateTip = dimmed ? LateToolTip(on: cell) { ignoreReason(for: item) } : nil
 ```
 
+### Quick Look
+
+`QuickLookSession` is Finder's Space for a view that lists files: the system Quick Look panel over
+the selection, following it as the arrow keys move. The panel finds its controller through the
+responder chain, so the view keeps the three controller methods and hands them to the session:
+
+```swift
+lazy var quickLook = QuickLookSession { [weak self] in self?.selectedURLs ?? [] }
+
+nonisolated override func acceptsPreviewPanelControl(_ panel: QLPreviewPanel!) -> Bool { true }
+nonisolated override func beginPreviewPanelControl(_ panel: QLPreviewPanel!) {
+    MainActor.assumeIsolated { quickLook.begin(panel) }
+}
+nonisolated override func endPreviewPanelControl(_ panel: QLPreviewPanel!) {
+    MainActor.assumeIsolated { quickLook.end(panel) }
+}
+
+// Space: quickLook.toggle()   a selection change: quickLook.reload()
+quickLook.onKey = { event in /* arrows move the selection, Space closes */ false }
+```
+
+`reload()` does nothing while the panel shows the same files, so a playing movie is not restarted.
+
 ## One-call helpers
 
 The idioms every AppKit screen otherwise spells out, one extension each:
