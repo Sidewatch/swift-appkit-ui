@@ -12,6 +12,10 @@ Each module is its own library product: depend on the package, then only on the 
 | [`ThemedControls`](Docs/Modules/ThemedControls.md) | AppKit controls that draw from your app's palette instead of the system's: segment bars, pills, fields, row views, scrollers, switches. |
 | [`PaneLayout`](Docs/Modules/PaneLayout.md) | A split tree of panes for AppKit, with no `NSSplitView` and no Auto Layout beneath it. |
 
+## Dependencies
+
+`ThemedControls` depends on [swift-text-ops](https://github.com/Sidewatch/swift-text-ops) for the CSS colour model `ColorPickerView` edits; `AppKitViews` and `PaneLayout` use only swift-foundation-extensions.
+
 ## Requirements
 
 - macOS 14+

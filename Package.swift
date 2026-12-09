@@ -11,14 +11,17 @@ let package = Package(
         .library(name: "PaneLayout", targets: ["PaneLayout"]),
     ],
     dependencies: [
-        .package(path: "../swift-foundation-extensions")
+        .package(path: "../swift-foundation-extensions"),
+        // TextOps: the CSS colour model `ColorPickerView` reads and writes (parse, format, HSV).
+        .package(path: "../swift-text-ops"),
     ],
     targets: [
         .target(
             name: "AppKitViews", dependencies: [.product(name: "FoundationExtensions", package: "swift-foundation-extensions")],
             swiftSettings: [.swiftLanguageMode(.v6)]),
         .target(
-            name: "ThemedControls", dependencies: ["AppKitViews"], resources: [.process("Localizable.xcstrings")],
+            name: "ThemedControls", dependencies: ["AppKitViews", .product(name: "TextOps", package: "swift-text-ops")],
+            resources: [.process("Localizable.xcstrings")],
             swiftSettings: [.swiftLanguageMode(.v6), .defaultIsolation(MainActor.self)]),
         .target(name: "PaneLayout", dependencies: ["ThemedControls"], swiftSettings: [.swiftLanguageMode(.v6)]),
         .testTarget(name: "AppKitViewsTests", dependencies: ["AppKitViews"], swiftSettings: [.swiftLanguageMode(.v6)]),

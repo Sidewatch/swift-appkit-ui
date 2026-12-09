@@ -3,7 +3,7 @@
 AppKit controls that draw from **your app's palette** instead of the system's: a segment bar, pill button, search and input fields, table row views, a scroll view with a themed scroller, a checkbox and an empty-state view. The stock controls paint a system bezel and selection that ignore a custom theme; these read live from one `ControlPalette` and repaint on a notification, so a theme switch is one repaint away.
 
 - Module `ThemedControls` in `Sources/ThemedControls`; tests in `Tests`; `swift test` is the whole check.
-- Swift 6 language mode with main-actor default isolation, tools 6.2, macOS 14+, AppKit only.
+- Swift 6 language mode with main-actor default isolation, tools 6.2, macOS 14+. AppKit, plus one dependency with a reason: swift-text-ops, whose CSS colour model (parse, format, HSV) `ColorPickerView` reads and writes, so a picker and the editor around it agree on what a colour literal is.
 - Part of the Sidewatch package family; every package follows the same layout and PR rules.
 
 ## Requirements
@@ -50,6 +50,7 @@ bar.target = self; bar.action = #selector(filterChanged)
 - `ThemedSwitch` — an on/off switch drawn from the palette (`NSSwitch` fills with the macOS accent and cannot be tinted): `state`, `target`/`action`, `isEnabled`, the stock footprint, click and Space, a 0.18 s slide, VoiceOver switch role.
 - `ThemedSearchField`, `ThemedInputField` — fields with a themed border and placeholder.
 - `ThemedStepperField` — a number with up and down arrows in `ThemedPopUpButton`'s box and height (24 pt at 13 pt): grouped (`formatter`), clamped to `minValue`…`maxValue`, stepped by `increment` from the arrow halves (repeating while held) or ↑/↓ while typing; typed junk puts the last value back; every change the person makes sends `action` to `target`.
+- `ColorPickerView` — an editor's picker for one CSS colour literal (swift-text-ops' colour model): a header with the new colour and its text (a click writes it in the next notation: hex, `rgb()`, `hsl()`, `hwb()`) beside the original (a click goes back), a saturation and brightness square, hue and alpha strips, and a field that takes any CSS colour typed into it. `onChange` gets the new text only when the text changes; the host owns the document edit. `CSSColor.nsColor` draws one.
 - `ThemedRowView`, `ThemedSelectionRowView`, `ThemedGroupRowView` — `NSTableRowView`s with the palette's selection and separators. `ThemedRowView(accentBar:drawsSeparator:)` draws the row's own bottom hairline in the palette's row separator (and, in an `InnerGridTableView`, its column dividers), on top of the selection: use it with `gridStyleMask = []`, since macOS 27.2 draws grid lines as separator views of its own in plain black or white, whatever `gridColor` says.
 - `ThemedTableHeaderView` + `ThemedTableHeaderCell` — a table header in the palette: band, bottom hairline,
   column divider, title and pressed state. Use BOTH — the view alone leaves the stock cell painting a system
