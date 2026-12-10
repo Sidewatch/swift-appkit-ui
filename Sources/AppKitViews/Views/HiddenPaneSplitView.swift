@@ -17,7 +17,8 @@ import AppKit
 /// edge was, a line across the pane that took the room. Once laid out it sits at the far edge, or
 /// at the near edge, inside the visible pane, when the hidden pane is the first. This one gives
 /// the divider no thickness while any pane is hidden and lays itself out after every adjustment.
-open class HiddenPaneSplitView: NSSplitView {
+/// Its divider takes a colour as ``TintedSplitView``'s does.
+open class HiddenPaneSplitView: TintedSplitView {
     open override var dividerThickness: CGFloat {
         subviews.contains(where: \.isHidden) ? 0 : super.dividerThickness
     }

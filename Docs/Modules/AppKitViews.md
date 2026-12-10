@@ -109,6 +109,19 @@ was, a line across the pane that took the room; laid out, it parks at the near e
 visible pane, when the hidden pane is the first. `HiddenPaneSplitView` gives the divider no thickness
 while any pane is hidden and lays itself out after every adjustment.
 
+### A divider in your own colour
+
+```swift
+let split = TintedSplitView()            // HiddenPaneSplitView is one too
+split.dividerStyle = .thin
+split.dividerTint = palette.paneDivider  // translucent is fine; .clear hides the line, and it still drags
+```
+
+`NSSplitView` draws a thin divider in the system's separator and has no property for it. `TintedSplitView`
+answers `dividerColor` with the tint, which AppKit reads when it makes a divider's layer, and repaints the
+layers already there when the tint changes. `nil` gives the system's own back. It does not override
+`drawDivider(in:)`: AppKit gives a split view that does a backing store as large as the whole split view.
+
 ### Images
 
 ```swift

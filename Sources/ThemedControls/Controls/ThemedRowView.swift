@@ -25,27 +25,65 @@ open class ThemedRowView: NSTableRowView {
     /// the table's `gridColor`, so a themed table's lines never take the theme.
     public var drawsSeparator: Bool { didSet { needsDisplay = true } }
 
+    /// The surface the row's list stands on, which names the colours a selected row wears.
+    public let surface: ThemedRowSurface
+
     /// Creates a row with a leading accent bar `accentBar` points wide (0 for none), drawing its own separator
-    /// when `drawsSeparator` (set the table's `gridStyleMask` to none then).
-    public init(accentBar: CGFloat = 0, drawsSeparator: Bool = false) {
+    /// when `drawsSeparator` (set the table's `gridStyleMask` to none then), for a list on `surface`.
+    public init(accentBar: CGFloat = 0, drawsSeparator: Bool = false, surface: ThemedRowSurface = .page) {
         self.accentBar = accentBar
         self.drawsSeparator = drawsSeparator
+        self.surface = surface
         super.init(frame: .zero)
     }
 
     @available(*, unavailable) public required init?(coder: NSCoder) { fatalError() }
 
+    /// The fill behind the row while it is selected: the palette's selection for its surface.
+    public var selectionFill: NSColor {
+        surface == .sidebar ? ThemedControls.palette.sidebarSelection : ThemedControls.palette.selection
+    }
+
+    /// What the row's text and symbols wear now: the palette's selected-row text while the row is selected on a
+    /// surface that has one, nil while every cell keeps its own colours.
+    public var selectedRowText: NSColor? {
+        isSelected && surface == .sidebar ? ThemedControls.palette.sidebarSelectionText : nil
+    }
+
+    open override var isSelected: Bool { didSet { tellCells() } }
+
+    open override func didAddSubview(_ subview: NSView) {
+        super.didAddSubview(subview)
+        tell(subview)
+    }
+
+    /// A palette that changes under a selected row reaches its cells the next time the row draws.
+    open override func viewWillDraw() {
+        super.viewWillDraw()
+        tellCells()
+    }
+
+    private func tellCells() { subviews.forEach(tell) }
+
+    /// Hands a cell that repaints for a selected row the colour to wear, when it is not wearing it already.
+    private func tell(_ view: NSView) {
+        guard let cell = view as? SelectedRowColoring else { return }
+        let tint = selectedRowText
+        if cell.selectedRowText != tint { cell.selectedRowText = tint }
+    }
+
     open override func drawSelection(in dirtyRect: NSRect) {
         guard isSelected else { return }
-        ThemedControls.palette.selection.setFill()
+        selectionFill.setFill()
         bounds.fill()
         guard accentBar > 0 else { return }
         ThemedControls.palette.accent.withAlphaComponent(0.8).setFill()
         NSRect(x: 0, y: 0, width: accentBar, height: bounds.height).fill()
     }
 
-    /// Always emphasized, so every list built on this inverts its labels the same way.
-    open override var interiorBackgroundStyle: NSView.BackgroundStyle { .emphasized }
+    /// Emphasized, so every list built on this inverts its labels the same way; plain under a selected-row
+    /// text, which the cells wear themselves (AppKit paints every symbol of an emphasized row white).
+    open override var interiorBackgroundStyle: NSView.BackgroundStyle { selectedRowText == nil ? .emphasized : .normal }
 
     /// The row as AppKit draws it, then its separator lines on top, so a selected row keeps them as the
     /// grid's lines were kept.
@@ -72,7 +110,9 @@ open class ThemedRowView: NSTableRowView {
 /// cells set explicit theme colours on their labels: macOS 26 forces such labels white under
 /// unconditional emphasis.
 open class ThemedSelectionRowView: ThemedRowView {
-    open override var interiorBackgroundStyle: NSView.BackgroundStyle { isSelected ? .emphasized : .normal }
+    open override var interiorBackgroundStyle: NSView.BackgroundStyle {
+        isSelected && selectedRowText == nil ? .emphasized : .normal
+    }
 }
 
 /// `ThemedRowView` that is never emphasized, selected or not. For lists whose cells colour their

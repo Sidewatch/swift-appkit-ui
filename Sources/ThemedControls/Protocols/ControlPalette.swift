@@ -23,6 +23,10 @@ public protocol ControlPalette: Sendable {
     var foreground: NSColor { get }
     /// The fill behind a selected row.
     var selection: NSColor { get }
+    /// The fill behind a selected row of a list that stands on the sidebar surface.
+    var sidebarSelection: NSColor { get }
+    /// What the text and symbols of such a row wear; nil where a selected row keeps the colours it had.
+    var sidebarSelectionText: NSColor? { get }
     /// The sidebar surface; also group-row bands.
     var sidebarBackground: NSColor { get }
     /// Secondary text on the sidebar surface, such as placeholders and glyphs.
@@ -64,7 +68,11 @@ extension ControlPalette {
     public var pageBackground: NSColor { statusBackground }
     /// Defaults to the sidebar surface; see `pageBackground`.
     public var cardBackground: NSColor { sidebarBackground }
-    /// Text and symbols drawn ON the accent (a selected row's fill): the accent's `textOnTop`.
+    /// Defaults to `selection`, so an existing palette keeps compiling and its lists select alike.
+    public var sidebarSelection: NSColor { selection }
+    /// Defaults to nil: a selected row keeps its own colours.
+    public var sidebarSelectionText: NSColor? { nil }
+    /// Text and symbols drawn ON the accent (a selected segment, a switch's knob when on): the accent's `textOnTop`.
     public var onAccent: NSColor { accent.textOnTop }
     /// Defaults to the accent, so an existing palette keeps compiling; a host whose theme names a
     /// button colour should answer with it.

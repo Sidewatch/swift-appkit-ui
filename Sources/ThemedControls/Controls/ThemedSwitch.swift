@@ -90,6 +90,16 @@ open class ThemedSwitch: NSControl {
 
     // MARK: Drawing
 
+    /// The knob's colour where it stands: white on the off track, whatever reads on the accent on the on
+    /// track (a soft black on a light accent, on which a white knob is lost), and the mix on the way.
+    var knobColor: NSColor {
+        let off = NSColor.white
+        let on = ThemedControls.palette.onAccent
+        if knobProgress >= 1 { return on }
+        if knobProgress <= 0 { return off }
+        return on.blended(withFraction: 1 - knobProgress, of: off) ?? on
+    }
+
     open override func draw(_ dirtyRect: NSRect) {
         let r = trackRect
         let palette = ThemedControls.palette
@@ -107,7 +117,8 @@ open class ThemedSwitch: NSControl {
         shadow.shadowOffset = NSSize(width: 0, height: isFlipped ? 0.5 : -0.5)
         shadow.shadowColor = NSColor.black.withAlphaComponent(0.3)
         shadow.set()
-        NSColor.white.withAlphaComponent(isEnabled ? 1 : 0.7).setFill()
+        let knobColor = knobColor
+        knobColor.withAlphaComponent(knobColor.alphaComponent * (isEnabled ? 1 : 0.7)).setFill()
         NSBezierPath(roundedRect: knob, xRadius: knob.height / 2, yRadius: knob.height / 2).fill()
         NSGraphicsContext.restoreGraphicsState()
     }
