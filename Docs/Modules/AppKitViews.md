@@ -161,6 +161,27 @@ view.showMatch(found)                    // revealed, selected, the current one
 view.goToLine(41)                        // 0-based, selected, in the middle
 ```
 
+### Wrapped rows that keep their indent
+
+`HangingIndentTextContainer` is a TextKit 1 text container that starts the rows a long line wraps
+onto where its owner says: under a code line's own indentation, under a list item's text. A
+paragraph style's `headIndent` does this for one fixed amount; a different amount per line would
+need a style on every line. This asks during layout instead, once per row, so nothing is stored and
+an edited line is simply asked again. With no answer set it is the plain rectangle, and TextKit
+keeps its fast path.
+
+```swift
+let container = HangingIndentTextContainer(size: size)
+container.continuationIndent = { [weak self] index in
+    self?.isFirstRowOfItsLine(index) == true ? 0 : self?.indentOfLine(containing: index) ?? 0
+}
+```
+
+The closure runs for every row, so it must be cheap: look the line's start up, never walk back
+through a long line to find it. An indent is capped at `maximumIndentShare` of the width (half).
+Setting the closure lays the text out again; when only its answers change (a setting, the
+document's language), say so with `continuationIndentDidChange()`.
+
 ### Tooltips
 
 `LateToolTip` covers a view's bounds with a tooltip whose words are asked for only when AppKit is
