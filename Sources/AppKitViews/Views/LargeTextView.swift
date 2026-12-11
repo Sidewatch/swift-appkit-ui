@@ -84,9 +84,9 @@ public final class LargeTextView: NSView {
     var characterWidth: CGFloat = 7
     var ascent: CGFloat = 12
 
-    public override var isFlipped: Bool { true }
+    public nonisolated override var isFlipped: Bool { true }
     public override var acceptsFirstResponder: Bool { true }
-    public override var isOpaque: Bool { true }
+    public nonisolated override var isOpaque: Bool { true }
 
     public override init(frame: NSRect) {
         super.init(frame: frame)

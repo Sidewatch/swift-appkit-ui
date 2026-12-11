@@ -64,3 +64,4 @@ no repaint on a palette change, both caught (the second only once the test read 
 intent and no test can tell it from the default. The repaint test reads the layer's `needsDisplay()`: a layer-backed
 view's own `needsDisplay` reads false after it is set, and `CALayer.render(in:)` draws a view afresh, so neither can
 show a missing redraw.
+- 12 Dec 2026 — `PaneAxisView.isFlipped` is `nonisolated`: printing asks it off the main thread, where a main-actor getter traps.

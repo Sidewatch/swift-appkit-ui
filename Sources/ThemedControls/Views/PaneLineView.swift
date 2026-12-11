@@ -43,7 +43,7 @@ public final class PaneLineView: NSView {
         return divider.composited(over: page)
     }
 
-    public override var wantsUpdateLayer: Bool { true }
+    public nonisolated override var wantsUpdateLayer: Bool { true }
 
     public override func updateLayer() {
         layer?.backgroundColor = lineColor.cgColor

@@ -86,7 +86,7 @@ open class ThemedInputField: NSTextField {
     @available(*, unavailable) public required init?(coder: NSCoder) { fatalError() }
 
     private func setup() {
-        let padded = PaddedFieldCell()
+        let padded = PaddedFieldCell(textCell: "")  // the plain init starts the cell holding the word "Field"
         padded.isEditable = true
         padded.isSelectable = true
         padded.isScrollable = true

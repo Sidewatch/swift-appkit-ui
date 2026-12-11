@@ -20,7 +20,7 @@ open class FlowView: NSView {
     /// The gap between two lines.
     public var lineSpacing: CGFloat = 6 { didSet { needsLayout = true } }
 
-    open override var isFlipped: Bool { true }
+    open nonisolated override var isFlipped: Bool { true }
 
     /// Replaces the subviews with `views`, in order.
     public func setArrangedViews(_ views: [NSView]) {

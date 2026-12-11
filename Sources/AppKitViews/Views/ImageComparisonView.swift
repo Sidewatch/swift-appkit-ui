@@ -44,7 +44,7 @@ public final class ImageComparisonView: NSView {
     private static let captionHeight: CGFloat = 22
     private static let checker: CGFloat = 8
 
-    public override var isFlipped: Bool { true }
+    public nonisolated override var isFlipped: Bool { true }
     public override var acceptsFirstResponder: Bool { true }
 
     /// A view drawing in `colors`.

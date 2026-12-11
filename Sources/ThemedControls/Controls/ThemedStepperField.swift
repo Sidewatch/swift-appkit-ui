@@ -78,7 +78,7 @@ public final class ThemedStepperField: NSView, NSTextFieldDelegate {
         translatesAutoresizingMaskIntoConstraints = false
         setContentHuggingPriority(.required, for: .horizontal)
         setContentHuggingPriority(.required, for: .vertical)
-        let cell = PaddedFieldCell()
+        let cell = PaddedFieldCell(textCell: "")  // the plain init starts the cell holding the word "Field"
         cell.isEditable = true
         cell.isSelectable = true
         cell.isScrollable = true

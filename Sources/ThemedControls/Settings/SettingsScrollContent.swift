@@ -14,5 +14,5 @@ import AppKit
 /// top-to-bottom (an unflipped documentView would stack them from the bottom and open
 /// scrolled to the end).
 public final class SettingsScrollContent: NSView {
-    public override var isFlipped: Bool { true }
+    public nonisolated override var isFlipped: Bool { true }
 }

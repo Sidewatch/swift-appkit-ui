@@ -70,7 +70,7 @@ public final class ColorPickerView: NSView, NSTextFieldDelegate {
     @available(*, unavailable) public required init?(coder: NSCoder) { fatalError() }
     deinit { NotificationCenter.default.removeObserver(self) }
 
-    public override var isFlipped: Bool { true }
+    public nonisolated override var isFlipped: Bool { true }
 
     // MARK: - Changing the colour (what the pointer and the field call)
 

@@ -38,7 +38,7 @@ public final class PaneAxisView: NSView {
     @available(*, unavailable) public required init?(coder: NSCoder) { fatalError() }
 
     /// Offsets run top-left → bottom-right on both axes.
-    public override var isFlipped: Bool { true }
+    public nonisolated override var isFlipped: Bool { true }
 
     public override func setFrameSize(_ newSize: NSSize) {
         super.setFrameSize(newSize)
