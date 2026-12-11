@@ -90,11 +90,11 @@ open class ThemedSwitch: NSControl {
 
     // MARK: Drawing
 
-    /// The knob's colour where it stands: white on the off track, whatever reads on the accent on the on
-    /// track (a soft black on a light accent, on which a white knob is lost), and the mix on the way.
+    /// The knob's colour where it stands: white on the off track, and on the accent too unless white is lost
+    /// there (the palette's `switchKnob`: a soft black on a lime or a pale pink), and the mix on the way.
     var knobColor: NSColor {
         let off = NSColor.white
-        let on = ThemedControls.palette.onAccent
+        let on = ThemedControls.palette.switchKnob
         if knobProgress >= 1 { return on }
         if knobProgress <= 0 { return off }
         return on.blended(withFraction: 1 - knobProgress, of: off) ?? on

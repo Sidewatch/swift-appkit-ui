@@ -2,7 +2,7 @@
 //  ThemedSwitchKnobTests.swift
 //  ThemedControlsTests
 //
-//  A switch's knob reads on its track: white off, and on the accent whatever reads there.
+//  A switch's knob reads on its track: white off, and white on the accent unless white is lost there.
 //
 //  Created by David Sherlock on 12/11/26.
 //  Copyright © 2026 ArrayPress Limited. MIT licence.
@@ -30,6 +30,9 @@ import XCTest
 
     private let lime = NSColor(srgbRed: 0.8, green: 1, blue: 0, alpha: 1)
     private let blue = NSColor(srgbRed: 0.23, green: 0.62, blue: 1, alpha: 1)
+    /// A mid blue (`#61AFEF`): light enough that text on it goes dark, and white still reads on it at 2.4 to 1.
+    private let sky = NSColor(srgbRed: 97 / 255, green: 175 / 255, blue: 239 / 255, alpha: 1)
+    private let pink = NSColor(srgbRed: 1, green: 175 / 255, blue: 197 / 255, alpha: 1)
 
     override func tearDown() {
         ThemedControls.palette = SystemPalette()
@@ -54,16 +57,28 @@ import XCTest
         return control
     }
 
-    func testTheKnobIsWhiteOffAndWhateverReadsOnTheAccentOn() {
-        XCTAssertEqual(made(on: true, accent: lime).knobColor, NSColor.black.withAlphaComponent(0.85), "white is lost on a light accent")
+    func testTheKnobIsWhiteUnlessWhiteIsLostOnTheAccent() {
+        let soft = NSColor.black.withAlphaComponent(0.85)
+        XCTAssertEqual(made(on: true, accent: lime).knobColor, soft, "white is lost on a lime")
+        XCTAssertEqual(made(on: true, accent: pink).knobColor, soft, "and on a pale pink")
         XCTAssertEqual(made(on: true, accent: blue).knobColor, .white)
+        XCTAssertEqual(made(on: true, accent: sky).knobColor, .white, "a mid blue keeps the white knob a switch has")
         XCTAssertEqual(made(on: false, accent: lime).knobColor, .white, "off, the track is not the accent")
         XCTAssertEqual(made(on: false, accent: blue).knobColor, .white)
     }
 
+    /// The knob is not text: on the mid blue a selected segment's title goes dark, and the knob does not.
+    func testTheKnobDoesNotFollowTheTextOnTheAccent() {
+        let control = made(on: true, accent: sky)
+        XCTAssertEqual(ThemedControls.palette.onAccent, NSColor.black.withAlphaComponent(0.85))
+        XCTAssertEqual(control.knobColor, .white)
+        XCTAssertEqual(ThemedControls.palette.switchKnob, .white)
+    }
+
     func testTheKnobIsDrawnInThatColour() throws {
-        XCTAssertLessThan(try knobLuma(made(on: true, accent: lime)), 0.35, "a dark knob on the light accent")
+        XCTAssertLessThan(try knobLuma(made(on: true, accent: lime)), 0.35, "a dark knob on the lime")
         XCTAssertGreaterThan(try knobLuma(made(on: true, accent: blue)), 0.9)
+        XCTAssertGreaterThan(try knobLuma(made(on: true, accent: sky)), 0.9, "a white knob on the mid blue")
         XCTAssertGreaterThan(try knobLuma(made(on: false, accent: lime)), 0.9)
     }
 }

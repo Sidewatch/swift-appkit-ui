@@ -77,8 +77,10 @@ extension ControlPalette {
     public var sidebarSelectionText: NSColor? { nil }
     /// Defaults to `border`, so an existing palette keeps compiling and its pane lines stay as they were.
     public var paneDivider: NSColor { border }
-    /// Text and symbols drawn ON the accent (a selected segment, a switch's knob when on): the accent's `textOnTop`.
+    /// Text and symbols drawn ON the accent (a selected segment's title, a selected page's name): the accent's `textOnTop`.
     public var onAccent: NSColor { accent.textOnTop }
+    /// A switch's knob when on, over the accent: the accent's `knobOnTop` (white, or a soft black where white is lost).
+    public var switchKnob: NSColor { accent.knobOnTop }
     /// Defaults to the accent, so an existing palette keeps compiling; a host whose theme names a
     /// button colour should answer with it.
     public var buttonBackground: NSColor { accent }

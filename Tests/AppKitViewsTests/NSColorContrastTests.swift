@@ -34,4 +34,31 @@ final class NSColorContrastTests: XCTestCase {
         XCTAssertLessThan(hex("#18181b").contrastRatio(with: hex("#282c34")), 1.5)
         XCTAssertGreaterThan(hex("#16a34a").contrastRatio(with: hex("#282c34")), 3)
     }
+
+    /// A switch's knob over a track: white down to 2 to 1 against it, a soft black under that.
+    func testAKnobIsWhiteUnlessWhiteIsLostOnTheTrack() {
+        let soft = NSColor.black.withAlphaComponent(0.85)
+        XCTAssertEqual(hex("#c8ff00").knobOnTop, soft, "a lime: white reads at 1.2 to 1")
+        XCTAssertEqual(hex("#ffafc5").knobOnTop, soft, "a pale pink: 1.7 to 1")
+        XCTAssertEqual(hex("#61afef").knobOnTop, .white, "a mid blue: 2.4 to 1")
+        XCTAssertEqual(hex("#0000ff").knobOnTop, .white)
+        XCTAssertEqual(hex("#000000").knobOnTop, .white)
+        XCTAssertEqual(hex("#ffffff").knobOnTop, soft)
+        // Either side of the floor: #b7b7b7 is 2.01 to 1 against white, #b8b8b8 1.98.
+        XCTAssertGreaterThan(hex("#b7b7b7").contrastRatio(with: .white), NSColor.knobContrastFloor)
+        XCTAssertLessThan(hex("#b8b8b8").contrastRatio(with: .white), NSColor.knobContrastFloor)
+        XCTAssertEqual(hex("#b7b7b7").knobOnTop, .white)
+        XCTAssertEqual(hex("#b8b8b8").knobOnTop, soft)
+    }
+
+    /// The knob is not text: between the two rules lie the accents whose text goes dark while the knob stays white.
+    func testAKnobKeepsWhiteWhereTextGoesDark() {
+        XCTAssertEqual(hex("#61afef").textOnTop, NSColor.black.withAlphaComponent(0.85))
+        XCTAssertEqual(hex("#61afef").knobOnTop, .white)
+    }
+
+    func testAColourWithNoSRGBFormTakesAWhiteKnob() throws {
+        let image = NSImage(size: NSSize(width: 2, height: 2))
+        XCTAssertEqual(NSColor(patternImage: image).knobOnTop, .white)
+    }
 }
