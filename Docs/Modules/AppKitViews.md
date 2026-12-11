@@ -247,6 +247,7 @@ The idioms every AppKit screen otherwise spells out, one extension each:
 | `NSMenu.addItem(_:action:target:symbol:key:represented:)` | building, targeting and glyphing a menu item |
 | `NSMenu.hideRedundantSeparators()` | the separators hidden items leave first, last or twice in a row |
 | `NSColor.blended(_:toward:)`, `NSImage.tinted(_:)` | lifting a surface off a background; painting a template |
+| `NSColor.composited(over:)` | a see-through colour laid over a page, exact in sRGB (an opaque colour comes back itself) |
 | `NSColor.contrastRatio(with:)`, `relativeLuminance` | WCAG contrast: whether a colour would vanish against a background |
 | `disableSystemTextIntelligence()`, `FieldEditorPolicy` | Writing Tools, autocorrect and predictions off, per view and per window |
 | `containsKeyboardFocus` | `window?.firstResponder as? NSView` and an `isDescendant(of:)` test |

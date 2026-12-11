@@ -3,7 +3,7 @@
 //  PaneLayout
 //
 //  The ~5pt invisible hit strip centered on a pane boundary; draws the 1pt hairline at its
-//  center.
+//  center, in the palette's pane divider.
 //
 //  Created by David Sherlock on 9/26/26.
 //  Copyright © 2026 ArrayPress Limited. MIT licence.
@@ -30,13 +30,14 @@ public final class PaneDividerView: NSView {
     @available(*, unavailable) public required init?(coder: NSCoder) { fatalError() }
     deinit { NotificationCenter.default.removeObserver(self) }
 
+    /// The hairline, in the palette's pane divider: laid over the panes it lies on, since it may be translucent.
     public override func draw(_ dirtyRect: NSRect) {
-        ThemedControls.palette.border.setFill()
+        ThemedControls.palette.paneDivider.setFill()
         let line =
             axis?.orientation == .horizontal
             ? NSRect(x: bounds.midX - 0.5, y: 0, width: 1, height: bounds.height)
             : NSRect(x: 0, y: bounds.midY - 0.5, width: bounds.width, height: 1)
-        line.fill()
+        line.fill(using: .sourceOver)
     }
 
     public override func resetCursorRects() {

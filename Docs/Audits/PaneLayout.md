@@ -14,8 +14,8 @@ coupling.
 - **The leaf-emptiness check became a closure.** The tree asserted `!p.terminals.isEmpty`, which
   only a terminal pane can answer. `isLeafEmpty` is optional, so a host that does not care simply
   does not set it.
-- **`PaneDividerView` reads `ThemedControls.palette.border`** and observes
-  `ThemedControls.paletteDidChange`, rather than the app's `Theme` and `.themeDidChange`.
+- **`PaneDividerView` reads `ThemedControls.palette`** (its `paneDivider` since 11 Dec 2026, `border` before) and
+  observes `ThemedControls.paletteDidChange`, rather than the app's `Theme` and `.themeDidChange`.
 - **`PaneSplitDirection` replaced `TerminalSplitDirection`**, with `orientation` in place of
   `isHorizontalAxis` so the caller never reasons about which axis a direction implies.
 - The app's `clamped(low:high:)` extension was inlined as `min(max(...))`, so the package needs no
@@ -52,3 +52,15 @@ invariant fired.
 - `members` is `public private(set)` with mutation through the named methods. That is deliberate:
   a direct write would desynchronise the flex vector, which is the one invariant everything rests
   on.
+
+## 11 Dec 2026: the hairline is the palette's pane divider
+
+The hairline between two panes was `palette.border`; it is `palette.paneDivider`, laid over the panes (`fill(using: .sourceOver)`),
+so a host whose line between panes is see-through or clear gets the same line here. `PaneDividerPaintTests` (4) draws a
+divider into a two-pixels-a-point bitmap in both orientations: the pane divider and not the border, a see-through one over
+the panes, a clear one leaving them, and a palette change marking the divider's layer for display. Mutants: border again and
+no repaint on a palette change, both caught (the second only once the test read the layer). One equivalent: a plain `fill()` in place of
+`.sourceOver` paints the same pixel in a bitmap and in a layer on macOS 27.2 (probed), so the operator states the
+intent and no test can tell it from the default. The repaint test reads the layer's `needsDisplay()`: a layer-backed
+view's own `needsDisplay` reads false after it is set, and `CALayer.render(in:)` draws a view afresh, so neither can
+show a missing redraw.

@@ -37,6 +37,9 @@ public protocol ControlPalette: Sendable {
     var border: NSColor { get }
     /// Hairlines between rows and dividers inside a raised surface.
     var rowSeparator: NSColor { get }
+    /// The line between two panes: a split's divider, the seam beside a preview. It may be translucent, and
+    /// a clear one hides the line.
+    var paneDivider: NSColor { get }
     /// Text that should recede: placeholders, hints, a pop-up's secondary label.
     var mutedText: NSColor { get }
     /// The status bar's background, also used for table headers.
@@ -72,6 +75,8 @@ extension ControlPalette {
     public var sidebarSelection: NSColor { selection }
     /// Defaults to nil: a selected row keeps its own colours.
     public var sidebarSelectionText: NSColor? { nil }
+    /// Defaults to `border`, so an existing palette keeps compiling and its pane lines stay as they were.
+    public var paneDivider: NSColor { border }
     /// Text and symbols drawn ON the accent (a selected segment, a switch's knob when on): the accent's `textOnTop`.
     public var onAccent: NSColor { accent.textOnTop }
     /// Defaults to the accent, so an existing palette keeps compiling; a host whose theme names a
