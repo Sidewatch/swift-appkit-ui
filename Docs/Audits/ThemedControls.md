@@ -111,3 +111,5 @@ tick's test only passed by running after another test that had).
 
 `accessoryView` (a send button and a picker inside the box). `testAnAccessorySitsInsideAtTheBottomRightAndTheTextStaysClearOfIt`.
 Mutants, each KILLED: no room made, the old accessory left in, placed at the top, the width not given back.
+
+- 13 Dec 2026 — KeyHintsView and KeyHint added. KeyHintsViewTests (5): a box per key before its label, a longer key a wider box, hints spaced; whole hints dropped from the end; right edge or left; colours from the palette; the box's edge drawn in the separator colour. Seven mutants caught: one box for all keys, hints cut instead of dropped, always left, the border colour as the edge, no edge stroked, boxes narrower than tall, no gap between hints.

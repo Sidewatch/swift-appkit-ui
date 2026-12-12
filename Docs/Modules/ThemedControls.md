@@ -86,3 +86,16 @@ The view owns no settings: a page's controls show the current values and write t
 ## For agents
 
 See `CLAUDE.md` for the module map and `CONTRIBUTING.md` for the rules a PR is held to.
+
+## KeyHintsView
+
+A row of keyboard hints for a panel's footer: `[↑][↓] Navigate  [↩] Open  [esc] Close`.
+
+```swift
+let hints = KeyHintsView()
+hints.hints = [KeyHint(keys: ["↑", "↓"], label: "Navigate"), KeyHint(keys: ["↩"], label: "Open"), KeyHint(keys: ["esc"], label: "Close")]
+```
+
+Each key is a small rounded box (the palette's raised surface, its row separator as the edge, its sidebar text), the
+label in its muted text. Hints that do not fit are left out whole from the end; `alignsRight` (the default) ends the
+row at the view's right edge.
