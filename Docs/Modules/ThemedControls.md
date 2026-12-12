@@ -43,6 +43,7 @@ bar.target = self; bar.action = #selector(filterChanged)
 - `ThemedSegmentBar` — equal-width or hugging segments with SF Symbols; shortens or drops labels that do not fit; redraws while resized.
 - `ThemedPillButton` — a text button (`open`, subclassable): by default an opaque secondary button in the palette's `secondaryButtonBackground` / `secondaryButtonForeground` with a hairline edge; `prominent = true` for the ONE main action of a surface (Send, Commit, Run), solid in the palette's `buttonBackground` with `buttonForeground` text, its fill deepened while pressed. A disabled pill dims to 40%.
 - `ThemedCheckbox` — an accent-filled checkbox (`open`, subclassable).
+- `ThemedRoundTick` — a round tick for choosing items in a list: the accent circle with a check in `onAccent` when on, a ring when off, a faint dashed ring when disabled (`open`).
 - `ControlPalette.buttonBackground` / `buttonForeground` and `secondaryButtonBackground` / `secondaryButtonForeground` — the button colours; they default to the accent and `onAccent`, and to `elevatedSurface(dark: 0.22, light: 0.16)` and the text colour, so a palette without them keeps compiling. A guide's primary `ThemedActionButton` wears them too.
 - `ThemedIconButton` — a bar's SF Symbol button (22 pt, or any `side`): no bezel at rest, a soft rounded fill under the pointer and a deeper one pressed, the accent glyph and a faint accent fill while `isOn`; `restingTint` overrides the glyph colour at rest.
 - `ThemedSlider` — an `NSSlider` whose filled track is the palette accent (knob and ticks stay the system's).
