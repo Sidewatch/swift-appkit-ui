@@ -36,6 +36,35 @@ public final class ThemedTextArea: NSView, NSTextViewDelegate {
         }
     }
 
+    /// A view kept inside the box at its bottom right (a send button, a picker beside it), the text kept clear of it:
+    /// the text wraps short of its width. Nil for none.
+    public var accessoryView: NSView? {
+        didSet {
+            oldValue?.removeFromSuperview()
+            accessoryConstraints.forEach { $0.isActive = false }
+            accessoryConstraints = []
+            guard let view = accessoryView else { scrollTrailing?.constant = -1; return }
+            view.translatesAutoresizingMaskIntoConstraints = false
+            addSubview(view)
+            accessoryConstraints = [
+                view.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -Self.accessoryMargin),
+                view.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -Self.accessoryMargin),
+            ]
+            NSLayoutConstraint.activate(accessoryConstraints)
+            accessoryDidResize()
+        }
+    }
+
+    /// The accessory changed its width (a picker's title): the text makes room for it again.
+    public func accessoryDidResize() {
+        guard let view = accessoryView else { return }
+        scrollTrailing?.constant = -(view.fittingSize.width + Self.accessoryMargin * 2)
+    }
+    /// The space between the accessory and the box's edges.
+    public static let accessoryMargin: CGFloat = 6
+    private var accessoryConstraints: [NSLayoutConstraint] = []
+    private var scrollTrailing: NSLayoutConstraint?
+
     private let scroll = NSScrollView()
     private let textView = NSTextView()
     private let placeholder = NSTextField(labelWithString: "")
@@ -79,12 +108,13 @@ public final class ThemedTextArea: NSView, NSTextViewDelegate {
             scroll.topAnchor.constraint(equalTo: topAnchor, constant: 1),
             scroll.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -1),
             scroll.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 1),
-            scroll.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -1),
             placeholder.topAnchor.constraint(equalTo: topAnchor, constant: 1 + Self.inset.height),
             placeholder.leadingAnchor.constraint(
                 equalTo: leadingAnchor, constant: 1 + Self.inset.width + (textView.textContainer?.lineFragmentPadding ?? 5)),
             placeholder.trailingAnchor.constraint(lessThanOrEqualTo: trailingAnchor, constant: -Self.inset.width),
         ])
+        scrollTrailing = scroll.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -1)
+        scrollTrailing?.isActive = true
         NotificationCenter.default.addObserver(self, selector: #selector(reTheme), name: ThemedControls.paletteDidChange, object: nil)
         reTheme()
     }
@@ -93,6 +123,9 @@ public final class ThemedTextArea: NSView, NSTextViewDelegate {
         super.viewDidMoveToWindow()
         textView.disableSystemTextIntelligence()
     }
+
+    /// Where the text is laid out, in the box's coordinates, for a host's tests.
+    public var textFrameForTesting: NSRect { scroll.frame }
 
     /// Puts the keyboard in the box.
     public func focus() { window?.makeFirstResponder(textView) }

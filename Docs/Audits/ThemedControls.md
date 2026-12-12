@@ -106,3 +106,8 @@ centre, faded to `disabledAlpha` when disabled, a click sending the action. Muta
 fill, a square, no fade, an arrow in the fill colour. Under `swift test` `NSApp` is nil until
 `NSApplication.shared` is touched, and no control can send its action; the click tests touch it first (the round
 tick's test only passed by running after another test that had).
+
+## 12 Dec 2026: ThemedTextArea's accessory
+
+`accessoryView` (a send button and a picker inside the box). `testAnAccessorySitsInsideAtTheBottomRightAndTheTextStaysClearOfIt`.
+Mutants, each KILLED: no room made, the old accessory left in, placed at the top, the width not given back.

@@ -42,6 +42,35 @@ final class ThemedTextAreaTests: XCTestCase {
         XCTAssertGreaterThan(area.intrinsicContentSize.height, forty + 100, "eight lines at most, then it scrolls")
     }
 
+    func testAnAccessorySitsInsideAtTheBottomRightAndTheTextStaysClearOfIt() {
+        let area = box()
+        let full = area.textFrameForTesting.width
+        let button = NSButton(frame: NSRect(x: 0, y: 0, width: 24, height: 24))
+        button.widthAnchor.constraint(equalToConstant: 24).isActive = true
+        button.heightAnchor.constraint(equalToConstant: 24).isActive = true
+        area.accessoryView = button
+        area.layoutSubtreeIfNeeded()
+        let m = ThemedTextArea.accessoryMargin
+        XCTAssertTrue(button.superview === area)
+        XCTAssertEqual(button.frame.maxX, area.bounds.width - m, accuracy: 0.5)
+        XCTAssertEqual(area.isFlipped ? area.bounds.height - button.frame.maxY : button.frame.minY, m, accuracy: 0.5, "at the bottom")
+        XCTAssertLessThanOrEqual(area.textFrameForTesting.maxX, button.frame.minX - m + 0.5, "the text stops short of it")
+        let wide = NSView()
+        let width = wide.widthAnchor.constraint(equalToConstant: 30)
+        width.isActive = true
+        wide.heightAnchor.constraint(equalToConstant: 20).isActive = true
+        area.accessoryView = wide
+        width.constant = 90
+        area.accessoryDidResize()
+        area.layoutSubtreeIfNeeded()
+        XCTAssertLessThanOrEqual(area.textFrameForTesting.maxX, wide.frame.minX - m + 0.5, "room made again when it grows")
+        XCTAssertNil(button.superview, "a new accessory takes the old one's place")
+        area.accessoryView = nil
+        area.layoutSubtreeIfNeeded()
+        XCTAssertNil(wide.superview)
+        XCTAssertEqual(area.textFrameForTesting.width, full, accuracy: 0.5, "and has its width back without it")
+    }
+
     func testReturnGoesToTheHostAndOptionReturnStartsALine() {
         let area = box()
         var returned = 0
