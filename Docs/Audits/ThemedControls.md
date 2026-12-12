@@ -98,3 +98,11 @@ A round tick for a card list (Sidewatch's Notes panel). `ThemedRoundTickTests` (
 the accent fill, the check dark on a light accent and white on a dark one, an empty ring when off, no fill when
 disabled, and a click toggling and calling the action. Mutants, each KILLED: a white check always, no fill, a filled
 ring when off, a disabled tick drawn on, not a `.switch` button.
+
+## 12 Dec 2026: ThemedSendButton
+
+`ThemedSendButtonTests` (3): the circle in `buttonBackground` with no corner, the arrow in `buttonForeground` at the
+centre, faded to `disabledAlpha` when disabled, a click sending the action. Mutants, each KILLED: the accent for the
+fill, a square, no fade, an arrow in the fill colour. Under `swift test` `NSApp` is nil until
+`NSApplication.shared` is touched, and no control can send its action; the click tests touch it first (the round
+tick's test only passed by running after another test that had).

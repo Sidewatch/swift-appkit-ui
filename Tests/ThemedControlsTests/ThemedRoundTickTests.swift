@@ -89,6 +89,7 @@ final class ThemedRoundTickTests: XCTestCase {
         let target = Target()
         t.target = target
         t.action = #selector(Target.hit(_:))
+        _ = NSApplication.shared  // a control sends its action through the application
         t.performClick(nil)
         XCTAssertEqual(t.state, .on)
         t.performClick(nil)
