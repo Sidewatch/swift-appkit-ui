@@ -44,10 +44,11 @@ open class ThemedRowView: NSTableRowView {
         surface == .sidebar ? ThemedControls.palette.sidebarSelection : ThemedControls.palette.selection
     }
 
-    /// What the row's text and symbols wear now: the palette's selected-row text while the row is selected on a
-    /// surface that has one, nil while every cell keeps its own colours.
+    /// What the row's text and symbols wear now: the palette's selected-row text for the row's surface while the
+    /// row is selected and the palette names one, nil while every cell keeps its own colours.
     public var selectedRowText: NSColor? {
-        isSelected && surface == .sidebar ? ThemedControls.palette.sidebarSelectionText : nil
+        guard isSelected else { return nil }
+        return surface == .sidebar ? ThemedControls.palette.sidebarSelectionText : ThemedControls.palette.selectionText
     }
 
     open override var isSelected: Bool { didSet { tellCells() } }

@@ -27,6 +27,9 @@ public protocol ControlPalette: Sendable {
     var sidebarSelection: NSColor { get }
     /// What the text and symbols of such a row wear; nil where a selected row keeps the colours it had.
     var sidebarSelectionText: NSColor? { get }
+    /// What the text and symbols of a selected row of a list on the page wear; nil where such a row keeps the colours
+    /// it had. A palette answers it where its own text cannot be read on its selection.
+    var selectionText: NSColor? { get }
     /// The sidebar surface; also group-row bands.
     var sidebarBackground: NSColor { get }
     /// Secondary text on the sidebar surface, such as placeholders and glyphs.
@@ -75,6 +78,8 @@ extension ControlPalette {
     public var sidebarSelection: NSColor { selection }
     /// Defaults to nil: a selected row keeps its own colours.
     public var sidebarSelectionText: NSColor? { nil }
+    /// Defaults to nil: a selected row on the page keeps its own colours.
+    public var selectionText: NSColor? { nil }
     /// Defaults to `border`, so an existing palette keeps compiling and its pane lines stay as they were.
     public var paneDivider: NSColor { border }
     /// Text and symbols drawn ON the accent (a selected segment's title, a selected page's name): the accent's `textOnTop`.

@@ -125,6 +125,41 @@ import XCTest
         XCTAssertNil(page.selectedRowText)
     }
 
+    /// A palette whose page selection names a text: a selected page row tells its cells, and stops emphasizing.
+    private struct PageText: ControlPalette {
+        var isDark: Bool { true }
+        var accent: NSColor { NSColor(srgbRed: 1, green: 1, blue: 0, alpha: 1) }
+        var foreground: NSColor { .white }
+        var selection: NSColor { NSColor(srgbRed: 0.8, green: 1, blue: 0, alpha: 1) }
+        var selectionText: NSColor? { .black }
+        var sidebarBackground: NSColor { .black }
+        var sidebarText: NSColor { .gray }
+        var statusText: NSColor { .gray }
+        var border: NSColor { .gray }
+        var rowSeparator: NSColor { .gray }
+        var mutedText: NSColor { .gray }
+        var statusBackground: NSColor { .black }
+        var smallFont: NSFont { .systemFont(ofSize: 9) }
+        func elevatedSurface(dark: CGFloat, light: CGFloat) -> NSColor { .darkGray }
+    }
+
+    func testAPageRowWearsThePalettesSelectionTextWhereItNamesOne() {
+        ThemedControls.palette = PageText()
+        let row = ThemedRowView(accentBar: 3)
+        let cell = Cell()
+        row.addSubview(cell)
+        row.isSelected = true
+        XCTAssertEqual(cell.selectedRowText, .black)
+        XCTAssertEqual(row.interiorBackgroundStyle, .normal, "a row whose cells repaint themselves is not emphasized")
+        row.isSelected = false
+        XCTAssertNil(cell.selectedRowText)
+        let sidebar = ThemedRowView(surface: .sidebar)
+        let sidebarCell = Cell()
+        sidebar.addSubview(sidebarCell)
+        sidebar.isSelected = true
+        XCTAssertNil(sidebarCell.selectedRowText, "the sidebar keeps its own colour, which this palette leaves out")
+    }
+
     func testAPaletteThatChangesReachesASelectedRowsCellsWhenItDraws() {
         let row = ThemedRowView(accentBar: 2, surface: .sidebar)
         let cell = Cell()
