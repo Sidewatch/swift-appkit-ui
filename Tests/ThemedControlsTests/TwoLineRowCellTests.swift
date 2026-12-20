@@ -52,4 +52,21 @@ import XCTest
         XCTAssertEqual(TwoLineRowCell.oneLine("  fix this\n\n\tand that \r\nplease"), "fix this and that please")
         XCTAssertEqual(TwoLineRowCell.oneLine("\n"), "")
     }
+
+    func testASymbolAtTheRightKeepsItsOwnWidth() {
+        let symbol = NSImageView(image: NSImage(systemSymbolName: "cpu", accessibilityDescription: nil)!)
+        let cell = laidOut(TwoLineRowCell(title: String(repeating: "a long title ", count: 40), detail: "b", accessory: symbol))
+        XCTAssertLessThan(symbol.frame.width, 30)
+        XCTAssertGreaterThan(cell.titleLabel.frame.width, 180, "the title gets the rest")
+    }
+
+    func testAHostsOwnLabelTakesTheFactsPlaceWithItsColours() {
+        let facts = NSTextField(labelWithString: "")
+        facts.attributedStringValue = NSAttributedString(string: "3 files", attributes: [.foregroundColor: NSColor.red])
+        let own = laidOut(TwoLineRowCell(title: "a", color: .blue, detailLabel: facts))
+        let plain = laidOut(TwoLineRowCell(title: "a", detail: "3 files"))
+        XCTAssertTrue(own.detailLabel === facts && facts.superview === own)
+        XCTAssertEqual(facts.frame.minX, plain.detailLabel.frame.minX)
+        XCTAssertEqual(facts.attributedStringValue.attribute(.foregroundColor, at: 0, effectiveRange: nil) as? NSColor, .red)
+    }
 }

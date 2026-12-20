@@ -29,26 +29,34 @@ public final class TwoLineRowCell: SelectedRowCellView {
     public let detailLabel: NSTextField
 
     /// A row saying `title` over `detail`, in `color` (the sidebar's text unless given); `dimmed` for an item that is
-    /// done with or cannot be used. `accessory` goes at the right, centred.
-    public init(title: String, detail: String, color: NSColor? = nil, dimmed: Bool = false, accessory: NSView? = nil) {
+    /// done with or cannot be used. `accessory` goes at the right, centred. `detailLabel` stands in for the plain line of
+    /// facts: a host's own label, for facts in several colours or one that can be clicked; it keeps its font and colours.
+    public init(
+        title: String, detail: String = "", color: NSColor? = nil, dimmed: Bool = false, accessory: NSView? = nil,
+        detailLabel: NSTextField? = nil
+    ) {
         let color = color ?? ThemedControls.palette.sidebarText
         titleLabel = .label(
             title, font: .systemFont(ofSize: 12, weight: .medium), color: dimmed ? color.withAlphaComponent(Self.dimmedOpacity) : color,
             lineBreak: .byTruncatingTail)
-        detailLabel = .label(
-            detail, font: .systemFont(ofSize: 10.5), color: color.withAlphaComponent(Self.detailOpacity), lineBreak: .byTruncatingTail)
+        self.detailLabel =
+            detailLabel
+            ?? .label(
+                detail, font: .systemFont(ofSize: 10.5), color: color.withAlphaComponent(Self.detailOpacity), lineBreak: .byTruncatingTail)
         super.init(frame: .zero)
-        addSubviewsForAutoLayout(titleLabel, detailLabel)
+        addSubviewsForAutoLayout(titleLabel, self.detailLabel)
         var trailing = trailingAnchor
         if let accessory {
             addSubviewsForAutoLayout(accessory)
             trailing = accessory.leadingAnchor
+            // It keeps its own width: an image view would stretch over the title's room instead.
+            accessory.setContentHuggingPriority(.required, for: .horizontal)
             NSLayoutConstraint.activate([
                 accessory.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -8),
                 accessory.centerYAnchor.constraint(equalTo: centerYAnchor),
             ])
         }
-        for label in [titleLabel, detailLabel] {
+        for label in [titleLabel, self.detailLabel] {
             label.usesSingleLineMode = true
             label.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
             NSLayoutConstraint.activate([
@@ -58,7 +66,7 @@ public final class TwoLineRowCell: SelectedRowCellView {
         }
         NSLayoutConstraint.activate([
             titleLabel.topAnchor.constraint(equalTo: topAnchor, constant: 6),
-            detailLabel.topAnchor.constraint(equalTo: titleLabel.bottomAnchor, constant: 3),
+            self.detailLabel.topAnchor.constraint(equalTo: titleLabel.bottomAnchor, constant: 3),
         ])
     }
 
