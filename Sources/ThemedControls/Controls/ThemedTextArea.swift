@@ -22,6 +22,11 @@ public final class ThemedTextArea: NSView, NSTextViewDelegate {
     public var onReturn: (() -> Void)?
     /// ⌘Return was pressed while the keyboard is in the box. Nil: the key goes on to the menus.
     public var onCommandReturn: (() -> Void)?
+    /// ⌥Return was pressed. False, or nil: it starts a new line, as ⇧Return does.
+    public var onOptionReturn: (() -> Bool)?
+    /// ↓ was pressed with the caret on the last line: a host moves the keyboard to what is under the box. Nil: the
+    /// caret goes to the end of the text, as in any text view.
+    public var onMoveDownPastEnd: (() -> Void)?
     /// The person changed the text (a host setting ``string`` is not told).
     public var onChange: (() -> Void)?
     /// Whether the text can be edited; off, what is written shows muted.
@@ -149,6 +154,16 @@ public final class ThemedTextArea: NSView, NSTextViewDelegate {
     /// Puts the keyboard in the box.
     public func focus() { window?.makeFirstResponder(textView) }
 
+    /// Whether nothing is laid out under the caret's line, a wrapped line counting as one.
+    private var caretIsOnLastLine: Bool {
+        let caret = NSMaxRange(textView.selectedRange())
+        guard caret < (textView.string as NSString).length else { return true }
+        guard let lm = textView.layoutManager, let tc = textView.textContainer else { return false }
+        lm.ensureLayout(for: tc)
+        let line = lm.lineFragmentRect(forGlyphAt: lm.glyphIndexForCharacter(at: caret), effectiveRange: nil)
+        return lm.extraLineFragmentRect.isEmpty && line.maxY >= lm.usedRect(for: tc).maxY - 0.5
+    }
+
     /// The height of one line of its text.
     private var lineHeight: CGFloat {
         let font = textView.font ?? .systemFont(ofSize: NSFont.systemFontSize)
@@ -209,7 +224,12 @@ public final class ThemedTextArea: NSView, NSTextViewDelegate {
             }
             onReturn?()
             return true
+        case #selector(NSResponder.moveDown(_:)):
+            guard let onMoveDownPastEnd, caretIsOnLastLine else { return false }
+            onMoveDownPastEnd()
+            return true
         case #selector(NSResponder.insertNewlineIgnoringFieldEditor(_:)):
+            if onOptionReturn?() == true { return true }
             textView.insertText("\n", replacementRange: textView.selectedRange())
             return true
         default:

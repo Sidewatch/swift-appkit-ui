@@ -151,4 +151,45 @@ final class ThemedTextAreaTests: XCTestCase {
         XCTAssertNotNil(before.currentEditor(), "Shift-Tab goes back")
         XCTAssertEqual(area.string, "")
     }
+
+    func testOptionReturnIsTheHostsWhenItTakesItAndALineWhenItDoesNot() {
+        let area = box()
+        var asked = 0, takes = true
+        area.onReturn = { XCTFail("plain Return's") }
+        area.onOptionReturn = {
+            asked += 1; return takes
+        }
+        let tv = area.textViewForTesting
+        tv.insertText("hello", replacementRange: NSRange(location: 0, length: 0))
+        tv.doCommand(by: #selector(NSResponder.insertNewlineIgnoringFieldEditor(_:)))
+        XCTAssertEqual(area.string, "hello", "taken: nothing typed")
+        takes = false
+        tv.doCommand(by: #selector(NSResponder.insertNewlineIgnoringFieldEditor(_:)))
+        XCTAssertEqual(area.string, "hello\n")
+        XCTAssertEqual(asked, 2)
+    }
+
+    func testDownLeavesTheBoxOnlyFromItsLastLine() {
+        let area = box()
+        var left = 0
+        area.onMoveDownPastEnd = { left += 1 }
+        let tv = area.textViewForTesting
+        @MainActor func down(from caret: Int) -> Int {
+            tv.setSelectedRange(NSRange(location: caret, length: 0))
+            left = 0
+            tv.doCommand(by: #selector(NSResponder.moveDown(_:)))
+            return left
+        }
+        XCTAssertEqual(down(from: 0), 1, "an empty box")
+        area.string = "one\ntwo"
+        XCTAssertEqual(down(from: 1), 0, "the line above it")
+        XCTAssertGreaterThan(tv.selectedRange().location, 3, "the caret moved down")
+        XCTAssertEqual(down(from: 5), 1, "inside the last line")
+        XCTAssertEqual(down(from: 7), 1, "at the end")
+        area.string = "one\n"
+        XCTAssertEqual(down(from: 1), 0, "an empty last line is a line")
+        area.string = String(repeating: "words that wrap ", count: 12)
+        XCTAssertEqual(down(from: 0), 0, "a wrapped line is a line")
+        XCTAssertEqual(down(from: (area.string as NSString).length - 3), 1)
+    }
 }
