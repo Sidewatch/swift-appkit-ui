@@ -82,4 +82,73 @@ final class ThemedTextAreaTests: XCTestCase {
         XCTAssertEqual(returned, 1)
         XCTAssertEqual(area.string, "hello\n")
     }
+
+    func testReturnStartsALineWhenTheHostTakesCommandReturn() throws {
+        let area = box()
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 300, height: 80), styleMask: .titled, backing: .buffered, defer: true)
+        window.contentView?.addSubview(area)
+        var sent = 0
+        area.onCommandReturn = { sent += 1 }
+        let tv = area.textViewForTesting
+        tv.insertText("subject", replacementRange: NSRange(location: 0, length: 0))
+        tv.doCommand(by: #selector(NSResponder.insertNewline(_:)))
+        XCTAssertEqual(area.string, "subject\n")
+        func key(_ flags: NSEvent.ModifierFlags) throws -> NSEvent {
+            try XCTUnwrap(
+                NSEvent.keyEvent(
+                    with: .keyDown, location: .zero, modifierFlags: flags, timestamp: 0, windowNumber: window.windowNumber, context: nil,
+                    characters: "\r", charactersIgnoringModifiers: "\r", isARepeat: false, keyCode: 36))
+        }
+        window.makeFirstResponder(nil)
+        XCTAssertFalse(area.performKeyEquivalent(with: try key(.command)), "the keyboard is elsewhere")
+        area.focus()
+        XCTAssertFalse(area.performKeyEquivalent(with: try key([.command, .shift])))
+        XCTAssertEqual(sent, 0)
+        XCTAssertTrue(area.performKeyEquivalent(with: try key(.command)))
+        area.isEnabled = false
+        XCTAssertFalse(area.performKeyEquivalent(with: try key(.command)), "nothing is sent from a box that is off")
+        XCTAssertEqual(sent, 1)
+    }
+
+    func testOnlyThePersonsChangesAreToldAndOffItIsNotEditable() {
+        let area = box()
+        var changes = 0
+        area.onChange = { changes += 1 }
+        area.string = "set by the host"
+        XCTAssertEqual(changes, 0)
+        area.textViewForTesting.insertText("!", replacementRange: NSRange(location: 0, length: 0))
+        XCTAssertEqual(changes, 1)
+        area.isEnabled = false
+        XCTAssertFalse(area.textViewForTesting.isEditable)
+        area.isEnabled = true
+        XCTAssertTrue(area.textViewForTesting.isEditable)
+    }
+
+    func testTextTheHostReplacesCannotBeUndoneInto() throws {
+        let area = box()
+        let tv = area.textViewForTesting
+        tv.insertText("a message that went", replacementRange: NSRange(location: 0, length: 0))
+        let undo = try XCTUnwrap(tv.undoManager)
+        XCTAssertTrue(undo.canUndo)
+        area.string = ""
+        XCTAssertFalse(undo.canUndo)
+    }
+
+    func testTabLeavesTheBoxAndTypesNothing() {
+        let area = box()
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 300, height: 160), styleMask: .titled, backing: .buffered, defer: true)
+        let before = NSTextField(frame: NSRect(x: 0, y: 120, width: 100, height: 22))
+        let after = NSTextField(frame: NSRect(x: 0, y: 90, width: 100, height: 22))
+        [before, area, after].forEach { window.contentView?.addSubview($0) }
+        let tv = area.textViewForTesting
+        before.nextKeyView = tv
+        tv.nextKeyView = after
+        area.focus()
+        tv.doCommand(by: #selector(NSResponder.insertTab(_:)))
+        XCTAssertNotNil(after.currentEditor(), "Tab goes on")
+        area.focus()
+        tv.doCommand(by: #selector(NSResponder.insertBacktab(_:)))
+        XCTAssertNotNil(before.currentEditor(), "Shift-Tab goes back")
+        XCTAssertEqual(area.string, "")
+    }
 }

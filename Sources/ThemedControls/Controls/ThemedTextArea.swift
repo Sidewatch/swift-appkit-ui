@@ -13,25 +13,42 @@ import AppKit
 import AppKitViews
 
 /// A themed box for a message of several lines, in the input field's colours: at least `minimumLines` tall,
-/// growing a line per line typed up to `maximumLines`, then scrolling. Return calls `onReturn` (a host sends
-/// what is written); ⇧Return and ⌥Return start a new line. The placeholder shows while it is empty.
+/// growing a line per line typed up to `maximumLines`, then scrolling. With `onReturn` set, Return calls it (a host
+/// sends what is written) and ⇧Return and ⌥Return start a new line; without it Return starts one too, for a host that
+/// takes ⌘Return (`onCommandReturn`). Tab moves to the next control. The placeholder shows while it is empty.
 /// It reports the height it wants through its intrinsic size, so a host lays it out with Auto Layout.
 public final class ThemedTextArea: NSView, NSTextViewDelegate {
-    /// Return was pressed (without Shift or Option).
+    /// Return was pressed (without Shift or Option). Nil: Return starts a new line.
     public var onReturn: (() -> Void)?
+    /// ⌘Return was pressed while the keyboard is in the box. Nil: the key goes on to the menus.
+    public var onCommandReturn: (() -> Void)?
+    /// The person changed the text (a host setting ``string`` is not told).
+    public var onChange: (() -> Void)?
+    /// Whether the text can be edited; off, what is written shows muted.
+    public var isEnabled = true {
+        didSet {
+            guard isEnabled != oldValue else { return }
+            textView.isEditable = isEnabled
+            reTheme()
+        }
+    }
     /// The lines it is at least, and at most before it scrolls.
     public var minimumLines = 3 { didSet { invalidateIntrinsicContentSize() } }
     public var maximumLines = 8 { didSet { invalidateIntrinsicContentSize() } }
     /// The hint shown while it is empty.
     public var placeholderString: String {
         get { placeholder.stringValue }
-        set { placeholder.stringValue = newValue }
+        set {
+            placeholder.stringValue = newValue
+            textView.setAccessibilityLabel(newValue)  // the label over the text is not tied to it for VoiceOver
+        }
     }
     /// What is written.
     public var string: String {
         get { textView.string }
         set {
             textView.string = newValue
+            undo.removeAllActions()  // they describe the text just replaced
             textChanged()
         }
     }
@@ -67,6 +84,8 @@ public final class ThemedTextArea: NSView, NSTextViewDelegate {
 
     private let scroll = NSScrollView()
     private let textView = NSTextView()
+    /// The box's own, so a host that empties it after a send can drop the undo steps of the text that went.
+    private let undo = UndoManager()
     private let placeholder = NSTextField(labelWithString: "")
     private static let inset = NSSize(width: 8, height: 6)
 
@@ -157,11 +176,33 @@ public final class ThemedTextArea: NSView, NSTextViewDelegate {
         invalidateIntrinsicContentSize()
     }
 
-    public func textDidChange(_ notification: Notification) { textChanged() }
+    public func textDidChange(_ notification: Notification) {
+        textChanged()
+        onChange?()
+    }
+
+    public func undoManager(for view: NSTextView) -> UndoManager? { undo }
+
+    /// ⌘Return, only while the keyboard is in the box: the key is offered to every view of the window.
+    public override func performKeyEquivalent(with event: NSEvent) -> Bool {
+        let flags = event.modifierFlags.intersection([.command, .shift, .option, .control])
+        guard let onCommandReturn, isEnabled, flags == .command, event.keyCode == 36 || event.keyCode == 76,
+            window?.firstResponder === textView
+        else { return super.performKeyEquivalent(with: event) }
+        onCommandReturn()
+        return true
+    }
 
     public func textView(_ textView: NSTextView, doCommandBy selector: Selector) -> Bool {
         switch selector {
+        case #selector(NSResponder.insertTab(_:)):
+            window?.selectKeyView(following: textView)
+            return true
+        case #selector(NSResponder.insertBacktab(_:)):
+            window?.selectKeyView(preceding: textView)
+            return true
         case #selector(NSResponder.insertNewline(_:)):
+            guard onReturn != nil else { return false }
             if NSApp.currentEvent?.modifierFlags.contains(.shift) == true {
                 textView.insertText("\n", replacementRange: textView.selectedRange())
                 return true
@@ -180,7 +221,7 @@ public final class ThemedTextArea: NSView, NSTextViewDelegate {
         let palette = ThemedControls.palette
         layer?.backgroundColor = palette.elevatedSurface(dark: 0.07, light: 0.04).cgColor
         layer?.borderColor = palette.rowSeparator.cgColor
-        textView.textColor = palette.foreground
+        textView.textColor = isEnabled ? palette.foreground : palette.mutedText
         textView.insertionPointColor = palette.accent
         placeholder.textColor = palette.mutedText
         appearance = NSAppearance(named: palette.isDark ? .darkAqua : .aqua)
