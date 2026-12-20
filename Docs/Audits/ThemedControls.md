@@ -115,3 +115,5 @@ Mutants, each KILLED: no room made, the old accessory left in, placed at the top
 - 13 Dec 2026 — KeyHintsView and KeyHint added. KeyHintsViewTests (5): a box per key before its label, a longer key a wider box, hints spaced; whole hints dropped from the end; right edge or left; colours from the palette; the box's edge drawn in the separator colour. Seven mutants caught: one box for all keys, hints cut instead of dropped, always left, the border colour as the edge, no edge stroked, boxes narrower than tall, no gap between hints.
 
 - 13 Dec 2026 — `ControlPalette.selectionText` (default nil): a selected `ThemedRowView` on the page tells its `SelectedRowColoring` cells to wear it and stops emphasizing, as a sidebar row does with `sidebarSelectionText`. For a theme whose text cannot be read on its selection (a lime selection under white text). SidebarRowColorsTests gains one test; the mutant that ignores it on the page is caught.
+
+- 20 Dec 2026 — `TwoLineRowCell`: a list row of two lines (a title over a quieter detail, an optional control at its end), the look of Sidewatch's commits and notes. `TwoLineRowCellTests` (4).
