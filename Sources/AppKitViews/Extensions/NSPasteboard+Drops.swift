@@ -61,28 +61,12 @@ extension NSPasteboard {
         if let receivers = readObjects(forClasses: [NSFilePromiseReceiver.self]) as? [NSFilePromiseReceiver],
             !receivers.isEmpty
         {
-            guard let dir = Self.dropsDirectory(unique: true) else { return false }
-            for receiver in receivers {
-                receiver.receivePromisedFiles(atDestination: dir, options: [:], operationQueue: Self.promiseQueue) { url, error in
-                    guard error == nil else { return }
-                    let text = Self.shellQuoted([url])
-                    Task { @MainActor in insert(text) }
-                }
-            }
-            return true
+            return Self.receivePromises(receivers) { insert(Self.shellQuoted([$0])) }
         }
 
         // 3. Raw image bytes with no backing file (screenshots, images copied out
-        //    of a browser): save each as PNG, then hand over the saved paths. Must walk
-        //    per item: `data(forType:)` on the pasteboard reads only the FIRST item.
-        let saved = (pasteboardItems ?? []).compactMap { item -> URL? in
-            let png =
-                item.data(forType: .png)
-                ?? item.data(forType: .tiff).flatMap {
-                    NSBitmapImageRep(data: $0)?.representation(using: .png, properties: [:])
-                }
-            return png.flatMap { Self.saveDrop(data: $0, ext: "png") }
-        }
+        //    of a browser): save each as PNG, then hand over the saved paths.
+        let saved = imageBytes().compactMap { Self.saveDrop(data: $0, ext: "png") }
         if !saved.isEmpty { insert(Self.shellQuoted(saved)); return true }
 
         // 4. Plain links: their URL strings, every one of them.
@@ -91,6 +75,29 @@ extension NSPasteboard {
     }
 
     // MARK: - Drops-folder plumbing
+
+    /// The image each item carries as bytes, as PNG. Walks per item: `data(forType:)` on the pasteboard
+    /// reads only the FIRST item.
+    func imageBytes() -> [Data] {
+        (pasteboardItems ?? []).compactMap { item in
+            item.data(forType: .png)
+                ?? item.data(forType: .tiff).flatMap { NSBitmapImageRep(data: $0)?.representation(using: .png, properties: [:]) }
+        }
+    }
+
+    /// Receives promised files into a fresh drops folder, calling `landed` on the main actor for each
+    /// one that arrives. False when the folder cannot be made.
+    @MainActor
+    static func receivePromises(_ receivers: [NSFilePromiseReceiver], landed: @escaping @MainActor (URL) -> Void) -> Bool {
+        guard let dir = dropsDirectory(unique: true) else { return false }
+        for receiver in receivers {
+            receiver.receivePromisedFiles(atDestination: dir, options: [:], operationQueue: promiseQueue) { url, error in
+                guard error == nil else { return }
+                Task { @MainActor in landed(url) }
+            }
+        }
+        return true
+    }
 
     /// File promises resolve off the main thread; one shared queue serves them all.
     private static let promiseQueue = OperationQueue()

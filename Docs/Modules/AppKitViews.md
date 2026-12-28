@@ -243,6 +243,8 @@ The idioms every AppKit screen otherwise spells out, one extension each:
 | `NSFont.mono(_:weight:)`, `monoDigits(_:weight:)` | `monospacedSystemFont(ofSize:weight:)` and its digit twin |
 | `styleLayer(background:cornerRadius:borderColor:borderWidth:masksToBounds:)` | `wantsLayer` and the layer properties |
 | `NSAlert(message:information:style:buttons:)`, `runConfirmed()` | building an alert line by line and comparing its response |
+| `NSEvent.wheelTravel(perLine:)` | points to scroll for a wheel event: a notched wheel's lines at 40 pt each (one line at least per notch), a trackpad's own points |
+| `NSPasteboard.readImages(extensions:receive:)` | the images on a drag or the clipboard, as files or PNG bytes; `holdsImagesToDrop(extensions:)` and `holdsImagesToPaste(extensions:)` ask first |
 | `NSPasteboard.copy(_:)` | `clearContents()` + `setString(_:forType:)` |
 | `NSMenu.addItem(_:action:target:symbol:key:represented:)` | building, targeting and glyphing a menu item |
 | `NSMenu.hideRedundantSeparators()` | the separators hidden items leave first, last or twice in a row |
